@@ -36,7 +36,7 @@ export default async function handle(req, res) {
   try {
     process.env.NODE_ENV = 'production';
     const uri = process.env.MONGODB_URI;
-    if (!uri?.startsWith('mongodb+srv://')) throw new Error();
+    if (!uri || !(uri.startsWith('mongodb+srv://') || uri.startsWith('mongodb://'))) throw new Error();
     appPromise ??= connectDatabase(uri).then(({ db }) => createApp(db));
     const app = await appPromise;
     app(req, res);
