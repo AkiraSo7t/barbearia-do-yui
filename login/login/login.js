@@ -13,32 +13,6 @@
     status.textContent = message;
     status.hidden = false;
   };
-  // O login precisa usar a mesma origem da API para receber o cookie de sessão.
-  async function checkServer() {
-    try {
-      const response = await fetch('/api/health', { cache: 'no-store' });
-      if (response.ok && (await response.json()).status === 'ok') return;
-    } catch {
-      /* A página pode ter sido aberta por outro servidor ou como arquivo. */
-    }
-
-    const correctAddress = 'http://127.0.0.1:3000/login/login/login.html';
-    if (location.href === correctAddress) {
-      announce(
-        'Não foi possível conectar ao servidor. Verifique se o MongoDB e o Express estão em execução.'
-      );
-      return;
-    }
-    try {
-      await fetch('http://127.0.0.1:3000/api/health', { mode: 'no-cors', cache: 'no-store' });
-      location.replace(correctAddress);
-    } catch {
-      announce(
-        'Abra o site pelo endereço http://127.0.0.1:3000 após iniciar o servidor com npm start.'
-      );
-    }
-  }
-  checkServer();
   try {
     const saved = localStorage.getItem(storageKey);
     if (saved) {
