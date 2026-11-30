@@ -6,15 +6,18 @@
     <title>Administração — GUREN</title>
     <meta name="description" content="Prévia do painel administrativo GUREN." />
     <link rel="stylesheet" href="../assets/staff-panel.css" />
-    <link rel="stylesheet" href="admin.css?v=7" />
+    <link rel="stylesheet" href="admin.css?v=operacao-1" />
     <link rel="stylesheet" href="../assets/panel-theme.css?v=9" />
-    <script src="../assets/api.js?v=panel-session-1" defer></script>
+    <script src="../assets/api.js?v=operacao-1" defer></script>
     <script src="../assets/panel-theme.js?v=api-1" defer></script>
-    <script src="../assets/agenda-rules.js?v=api-1" defer></script>
+    <script src="../assets/agenda-rules.js?v=operacao-1" defer></script>
     <script src="../assets/staff-panel.js?v=staff-pix-1" defer></script>
     <script src="../assets/preview-catalog.js?v=api-1" defer></script>
-    <script src="relatorio.js" defer></script>
-    <script src="admin.js?v=api-1" defer></script>
+    <script src="relatorio.js?v=multiservicos-1" defer></script>
+    <script src="operacao.js" defer></script>
+    <script src="admin.js?v=operacao-1" defer></script>
+    <link rel="stylesheet" href="../assets/service-prices.css" />
+    <script src="../assets/service-prices.js" defer></script>
   </head>
   <body>
     <div class="app">
@@ -36,7 +39,7 @@
           <button class="nav-button" data-view="clientes" aria-label="Clientes" title="Clientes">
             <img src="../User/assets/icons/user-round.svg" alt="" />
           </button>
-          <button class="nav-button" data-view="servicos" aria-label="Serviços" title="Serviços">
+          <button class="nav-button" data-view="servicos" aria-label="Preços avulsos" title="Preços avulsos">
             <img src="../User/assets/icons/sparkles.svg" alt="" />
           </button>
           <button class="nav-button" data-view="planos" aria-label="Planos" title="Planos">
@@ -140,7 +143,7 @@
                   <img src="../User/assets/icons/calendar-check.svg" alt="" /> Bloquear horário
                   <span>↗</span></button
                 ><button data-view="servicos">
-                  <img src="../User/assets/icons/sparkles.svg" alt="" /> Ver serviços
+                  <img src="../User/assets/icons/sparkles.svg" alt="" /> Preços avulsos
                   <span>↗</span>
                 </button>
               </article>
@@ -170,12 +173,12 @@
               <article class="card info-card">
                 <h2>Funcionamento</h2>
                 <div class="info-row">
-                  <strong>Dias</strong><span>Segunda a sábado, exceto no Natal</span>
+                  <strong>Dias</strong><span data-operation="calendar"></span>
                 </div>
-                <div class="info-row"><strong>Atendimento</strong><span>07h às 20h</span></div>
-                <div class="info-row"><strong>Intervalo</strong><span>12h às 13h</span></div>
+                <div class="info-row"><strong>Atendimento</strong><span data-operation="hours"></span></div>
+                <div class="info-row"><strong>Intervalo</strong><span data-operation="interval"></span></div>
                 <div class="info-row">
-                  <strong>Tolerância de atraso</strong><span>10 minutos</span>
+                  <strong>Tolerância de atraso</strong><span data-operation="late"></span>
                 </div>
               </article>
             </div>
@@ -206,8 +209,8 @@
           <section class="view" id="view-servicos">
             <div class="page-heading">
               <div>
-                <h1>Serviços</h1>
-                <p>Defina quais serviços estão disponíveis para agendamento.</p>
+                <h1>Preços avulsos</h1>
+                <p>Edite os preços individuais e a disponibilidade dos serviços.</p>
               </div>
               <button class="button dark" data-action="service">
                 Novo serviço <span>↗</span>
@@ -273,9 +276,6 @@
                 </button>
               </article>
             </div>
-            <p class="dashboard-note">
-              As alterações dos planos ficam salvas neste navegador, na prévia administrativa.
-            </p>
           </section>
           <section class="view" id="view-pagamentos">
             <div class="page-heading">
@@ -322,16 +322,19 @@
             <div class="page-heading">
               <div>
                 <h1>Termos</h1>
-                <p>Consulte cliente, versão e data de aceite do termo de pigmentação.</p>
+                <p>Edite e publique o termo de pigmentação.</p>
               </div>
             </div>
-            <article class="card empty-panel">
-              <img src="../User/assets/icons/scroll-text.svg" alt="" />
-              <h2>Nenhum aceite disponível</h2>
-              <p>
-                Os registros dependem da publicação do termo oficial e de aceites vinculados às
-                contas dos clientes.
-              </p>
+            <article class="card section-card">
+              <form class="operation-form" id="term-editor">
+                <h2>Termo de pigmentação</h2>
+                <p id="term-version"></p>
+                <label>Título <input name="title" maxlength="120" required /></label>
+                <label>Texto do termo <textarea name="content" rows="8" maxlength="5000" required></textarea></label>
+                <p>Após uma edição, o cliente precisa aceitar a nova versão.</p>
+                <p id="term-editor-feedback" role="status"></p>
+                <button class="button dark" type="submit">Publicar termo</button>
+              </form>
             </article>
           </section>
           <section class="view" id="view-configuracoes">
@@ -343,25 +346,36 @@
             </div>
             <div data-panel-color-editor></div>
             <div class="two-col">
-              <article class="card info-card">
-                <h2>Regras da operação</h2>
-                <div class="info-row">
-                  <strong>Funcionamento</strong
-                  ><span>Segunda a sábado · 07h às 20h · fechado no Natal</span>
-                </div>
-                <div class="info-row"><strong>Intervalo</strong><span>12h às 13h</span></div>
-                <div class="info-row">
-                  <strong>Remarcação pelo cliente</strong><span>5 horas de antecedência</span>
-                </div>
-                <div class="info-row">
-                  <strong>Cancelamento pelo cliente</strong><span>Até um dia antes</span>
-                </div>
-                <div class="info-row">
-                  <strong>Tolerância de atraso</strong><span>10 minutos</span>
-                </div>
-                <div class="info-row">
-                  <strong>Impedimento de novas reservas</strong><span>4 faltas consecutivas</span>
-                </div>
+              <article class="card section-card">
+                <form class="operation-form" id="operation-editor">
+                  <h2>Regras da operação</h2>
+                  <fieldset>
+                    <legend>Dias de atendimento</legend>
+                    <div class="operation-days">
+                      <label><input type="checkbox" name="days" value="1" /> Seg</label>
+                      <label><input type="checkbox" name="days" value="2" /> Ter</label>
+                      <label><input type="checkbox" name="days" value="3" /> Qua</label>
+                      <label><input type="checkbox" name="days" value="4" /> Qui</label>
+                      <label><input type="checkbox" name="days" value="5" /> Sex</label>
+                      <label><input type="checkbox" name="days" value="6" /> Sáb</label>
+                      <label><input type="checkbox" name="days" value="0" /> Dom</label>
+                    </div>
+                  </fieldset>
+                  <label class="operation-check"><input type="checkbox" name="closedAtChristmas" /> Fechar no Natal</label>
+                  <div class="operation-fields">
+                    <label>Abertura <input type="time" name="opens" required /></label>
+                    <label>Fechamento <input type="time" name="closes" required /></label>
+                    <label>Início do intervalo <input type="time" name="breakStart" /></label>
+                    <label>Fim do intervalo <input type="time" name="breakEnd" /></label>
+                    <label>Remarcação (h) <input type="number" name="rescheduleHours" min="0" max="720" required /></label>
+                    <label>Cancelamento (h) <input type="number" name="cancelHours" min="0" max="720" required /></label>
+                    <label>Tolerância de atraso (min) <input type="number" name="lateMinutes" min="0" max="60" required /></label>
+                    <label>Limite de faltas seguidas <input type="number" name="absenceLimit" min="1" max="100" required /></label>
+                  </div>
+                  <p>Para atender sem intervalo, deixe os dois horários de intervalo vazios.</p>
+                  <p id="operation-editor-feedback" role="status"></p>
+                  <button class="button dark" type="submit">Salvar regras</button>
+                </form>
               </article>
               <article class="card quick">
                 <div class="card-head"><h2>Ajustes</h2></div>

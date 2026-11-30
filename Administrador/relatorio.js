@@ -13,11 +13,16 @@ function exibirRelatorioSemanal(atendimentos, servicosIniciais) {
   $('#report-period').textContent = prettyDate(start) + ' a ' + prettyDate(end);
   const totals = $('#report-totals');
   totals.replaceChildren();
-  for (const service of new Set([...servicosIniciais, ...attendances.map(item => item.service)])) {
+  const counts = new Map(servicosIniciais.map(service => [service, 0]));
+  for (const item of attendances) {
+    const names = item.services?.map(service => service.name) ?? [item.service];
+    for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  for (const [service, count] of counts) {
     const term = document.createElement('dt');
     const value = document.createElement('dd');
     term.textContent = service;
-    value.textContent = attendances.filter(item => item.service === service).length;
+    value.textContent = count;
     totals.append(term, value);
   }
   const list = $('#report-attendance');

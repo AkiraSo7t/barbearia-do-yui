@@ -85,6 +85,7 @@
     });
     history.replaceState(null, '', '#' + view);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (view === 'precos') void window.gurenServicePrices.refresh();
     if (view === 'pagamentos') void refreshPayments();
     return true;
   }

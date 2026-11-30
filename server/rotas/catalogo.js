@@ -12,6 +12,7 @@ export function registrarEdicaoDoCatalogo(app, db) {
     const name = text(req.body.name);
     if (name.length < 2) fail('Informe o nome do serviço.');
     const item = { _id: randomUUID(), name, active: true, requiresTerm: false };
+    if ('cents' in req.body) item.cents = lerPrecoAvulso(req.body.cents);
     await services.insertOne(item);
     res.status(201).json(comId(item));
   });
@@ -21,6 +22,7 @@ export function registrarEdicaoDoCatalogo(app, db) {
       updates.name = text(req.body.name);
       if (updates.name.length < 2) fail('Informe o nome do serviço.');
     }
+    if ('cents' in req.body) updates.cents = lerPrecoAvulso(req.body.cents);
     if ('active' in req.body) {
       if (typeof req.body.active !== 'boolean') fail('Situação inválida.');
       updates.active = req.body.active;
@@ -42,6 +44,13 @@ export function registrarEdicaoDoCatalogo(app, db) {
     if (!result.matchedCount) fail('Plano não encontrado.', 404);
     res.sendStatus(204);
   });
+}
+
+function lerPrecoAvulso(cents) {
+  if (!Number.isSafeInteger(cents) || cents <= 0 || cents > 99999999999) {
+    fail('Informe um preço avulso válido em centavos.');
+  }
+  return cents;
 }
 
 // O preço chega em centavos para que os cálculos usem números inteiros.

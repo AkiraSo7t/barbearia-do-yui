@@ -37,3 +37,9 @@
 .hero-scroll-stage .hero-title {
   z-index: 2;
 }
+@media (max-width: 760px) {
+  .street .site-hero.hero-scroll-active {
+    height: 220vh;
+    height: 220svh;
+  }
+}

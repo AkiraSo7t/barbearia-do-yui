@@ -7,18 +7,20 @@
     <meta name="description" content="Área do cliente GUREN: horários, planos e dados da conta." />
     <link rel="stylesheet" href="estrutura.css" />
     <link rel="stylesheet" href="painel.css" />
-    <link rel="stylesheet" href="client.css?v=21" />
+    <link rel="stylesheet" href="client.css?v=plan-addons-1" />
     <link rel="stylesheet" href="../assets/panel-theme.css?v=8" />
     <link rel="stylesheet" href="../assets/demo-clock.css" />
     <link rel="stylesheet" href="checkout.css" />
-    <script src="../assets/api.js?v=panel-session-1" defer></script>
+    <script src="../assets/api.js?v=operacao-1" defer></script>
     <script src="../assets/demo-clock.js" defer></script>
     <script src="../assets/panel-theme.js?v=api-1" defer></script>
-    <script src="../assets/agenda-rules.js?v=api-1" defer></script>
+    <script src="../assets/agenda-rules.js?v=operacao-1" defer></script>
     <script src="../assets/preview-catalog.js?v=api-1" defer></script>
-    <script src="checkout.js?v=pix-status-2" defer></script>
+    <script src="checkout.js?v=hide-plan-total-1" defer></script>
     <script src="avisos.js" defer></script>
-    <script src="client.js?v=plan-entry-1" defer></script>
+    <script src="client.js?v=operacao-1" defer></script>
+    <link rel="stylesheet" href="../assets/service-prices.css" />
+    <script src="../assets/service-prices.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -280,14 +282,21 @@
                   <img src="assets/icons/info.svg" alt="" />
                 </div>
                 <div class="rule-row">
-                  <strong>Segunda a sábado</strong><span>Intervalo das 12h às 13h.</span>
+                  <strong data-operation="summary"></strong><span data-operation="holidayInterval"></span>
                 </div>
                 <div class="rule-row">
-                  <strong>Remarcação</strong><span>Até 5 horas antes do horário.</span>
+                  <strong>Remarcação</strong><span data-operation="reschedule"></span>
                 </div>
                 <div class="rule-row">
-                  <strong>Cancelamento</strong><span>Até um dia antes do atendimento.</span>
+                  <strong>Cancelamento</strong><span data-operation="cancel"></span>
                 </div>
+              </article>
+              <article class="dash-card appointment-prices" aria-labelledby="title-precos">
+                <div class="dash-card-head">
+                  <h2 id="title-precos">Preços avulsos</h2>
+                </div>
+                <ul class="service-price-list" data-service-prices></ul>
+                <p role="status" data-service-prices-status></p>
               </article>
               <article class="dash-card detail-list">
                 <div class="dash-card-head">
@@ -431,8 +440,7 @@
                 <div class="detail-icon"><img src="assets/icons/scroll-text.svg" alt="" /></div>
                 <h2>Termo de pigmentação</h2>
                 <p>
-                  Apenas pigmentação exige termo. O documento oficial precisa estar disponível antes
-                  de registrar o aceite.
+                  Leia o termo de pigmentação e registre o aceite para continuar o agendamento.
                 </p>
               </article>
               <article class="dash-card detail-rules">
@@ -554,7 +562,7 @@
                       disabled
                     /><small>Não editável nesta página.</small></label
                   ><label
-                    >WhatsApp<input name="whatsapp" type="tel" placeholder="(31) 99999-9999"
+                    >WhatsApp<input name="whatsapp" type="tel" inputmode="tel" maxlength="9" placeholder="Número sem DDD"
                   /></label>
                 </div>
                 <button class="dash-button" type="submit">
@@ -603,16 +611,18 @@
           </button>
         </div>
         <h2 id="dialog-title">AGENDAR<br />HORÁRIO<span class="accent">.</span></h2>
-        <p>Escolha um serviço, data e horário disponível.</p>
-        <label
-          >Serviço<select name="service" required>
-            <option value="">Selecione</option>
-            <option>Cabelo</option>
-            <option>Barba</option>
-            <option>Sobrancelha</option>
-            <option>Pigmentação</option>
-          </select></label
-        >
+        <p>Escolha os serviços, a data e o horário.</p>
+        <p role="status"><strong data-active-plan="booking">Sem plano ativo</strong></p>
+        <fieldset class="booking-services" aria-describedby="booking-services-help">
+          <legend>Serviços</legend>
+          <p id="booking-services-help">Marque um ou mais serviços.</p>
+          <div id="booking-service-options" class="booking-service-options"></div>
+        </fieldset>
+        <p id="booking-service-summary" hidden></p>
+        <p id="booking-total" data-avulso-total aria-live="polite" hidden>
+          <span>Total avulso</span> <strong></strong>
+          <small id="booking-coverage-note" hidden>O benefício desta semana já foi usado.</small>
+        </p>
         <div class="dialog-grid">
           <label>Data<input type="date" name="date" required /></label
           ><label
@@ -622,9 +632,9 @@
           >
         </div>
         <div id="booking-terms-note" hidden>
-          <p>Pigmentação exige a leitura e o aceite do termo antes do atendimento.</p>
+          <p>Aceite o termo de pigmentação antes de confirmar o agendamento.</p>
           <button type="button" class="dash-button" id="view-pigmentation-term">
-            Ver requisitos do termo
+            Ir para o termo de pigmentação
           </button>
         </div>
         <p id="dialog-feedback" class="form-feedback" role="status"></p>

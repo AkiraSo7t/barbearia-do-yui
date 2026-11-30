@@ -4,12 +4,21 @@
   if (!stage) return;
 
   const cards = [...stage.querySelectorAll('.street-gallery-card')];
-  const pitch = 207 + 90;
+  let currentPosition = 0;
   let pointerStart;
   let trigger;
 
+  function getMetrics() {
+    const styles = getComputedStyle(stage);
+    const cardWidth = cards[0]?.offsetWidth || parseFloat(styles.getPropertyValue('--card-width')) || 207;
+    const cardGap = parseFloat(styles.getPropertyValue('--card-gap')) || 90;
+    const activeScale = parseFloat(styles.getPropertyValue('--active-scale')) || 1.65;
+    return { pitch: cardWidth + cardGap, activeScale };
+  }
+
   function render(position) {
-    const activeScale = innerWidth <= 360 ? 1.48 : 1.65;
+    currentPosition = position;
+    const { pitch, activeScale } = getMetrics();
     cards.forEach((card, index) => {
       let slot = (index - position + cards.length) % cards.length;
       if (slot > cards.length / 2) slot -= cards.length;
@@ -42,18 +51,20 @@
     goToStep(event.key === 'ArrowRight' ? 1 : -1);
   });
   stage.addEventListener('pointerdown', event => {
-    pointerStart = event.clientX;
+    pointerStart = { x: event.clientX, y: event.clientY };
   });
   stage.addEventListener('pointerup', event => {
-    if (pointerStart == null) return;
-    const distance = event.clientX - pointerStart;
+    if (!pointerStart) return;
+    const dx = event.clientX - pointerStart.x;
+    const dy = event.clientY - pointerStart.y;
     pointerStart = undefined;
-    if (Math.abs(distance) < 40) return;
-    goToStep(distance < 0 ? 1 : -1);
+    if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+    goToStep(dx < 0 ? 1 : -1);
   });
   stage.addEventListener('pointercancel', () => {
     pointerStart = undefined;
   });
+  window.addEventListener('resize', () => render(currentPosition), { passive: true });
 
   stage.classList.add('is-scroll-driven');
   render(0);
@@ -305,179 +316,14 @@
   cards.forEach(card => visibility.observe(card));
 })();
 
-// Botões: partículas durante a interação.
-(() => {
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const listeners = new AbortController();
-  const cleanup = [];
-  const glyphs = '.:+*#%@';
-  document.querySelectorAll('.shatter-button').forEach(button => {
-    const label = button.querySelector('.shatter-label');
-    const canvas = document.createElement('canvas');
-    canvas.className = 'shatter-canvas';
-    canvas.setAttribute('aria-hidden', 'true');
-    button.append(canvas);
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    let width,
-      height,
-      cell,
-      particles = [];
-    let frame = 0,
-      start = 0,
-      previous = 0,
-      opacity = 0;
-    let hovering = false,
-      focused = false;
-    const listen = (type, callback) =>
-      button.addEventListener(type, callback, { signal: listeners.signal });
-
-    function prepare() {
-      const rect = button.getBoundingClientRect();
-      width = rect.width;
-      height = rect.height;
-      if (!width || !height) return;
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const mask = document.createElement('canvas');
-      mask.width = Math.ceil(width);
-      mask.height = Math.ceil(height);
-      const paint = mask.getContext('2d', { willReadFrequently: true });
-      const title = label.textContent.trim();
-      let size = Math.min(23, height * 0.48);
-      paint.font = '700 ' + size + 'px monospace';
-      size *= Math.min(1, (width - 30) / paint.measureText(title).width);
-      paint.font = '700 ' + size + 'px monospace';
-      paint.fillStyle = '#fff';
-      paint.textAlign = 'center';
-      paint.textBaseline = 'middle';
-      paint.fillText(title, width / 2, height / 2);
-      const pixels = paint.getImageData(0, 0, mask.width, mask.height).data;
-      cell = Math.max(2, Math.min(3, width / 100));
-      particles = [];
-      for (let y = cell / 2; y < height; y += cell) {
-        for (let x = cell / 2; x < width; x += cell) {
-          if (pixels[(Math.floor(y) * mask.width + Math.floor(x)) * 4 + 3] < 70) continue;
-          particles.push({
-            x,
-            y,
-            dx: (Math.random() - 0.5) * width * 0.8,
-            dy: (Math.random() - 0.5) * height * 1.8,
-            glyph: glyphs[Math.floor(Math.random() * glyphs.length)]
-          });
-        }
-      }
-      ctx.font = cell + 'px monospace';
-      ctx.fillStyle = getComputedStyle(button).color;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-    }
-
-    function draw(now) {
-      frame = 0;
-      const active = hovering || focused;
-      const dt = Math.min(50, now - (previous || now));
-      previous = now;
-      opacity += ((active ? 1 : 0) - opacity) * (1 - Math.exp(-dt / 90));
-      const elapsed = Math.max(0, now - start);
-      const settle = Math.min(1, elapsed / 850);
-      const scatter = Math.pow(1 - settle, 3);
-      ctx.clearRect(0, 0, width, height);
-      ctx.globalAlpha = opacity;
-      particles.forEach((particle, index) => {
-        const glyph =
-          settle < 0.6
-            ? glyphs[(index + Math.floor(elapsed / 65)) % glyphs.length]
-            : particle.glyph;
-        ctx.fillText(glyph, particle.x + particle.dx * scatter, particle.y + particle.dy * scatter);
-      });
-      if (!active && opacity < 0.01) {
-        button.classList.remove('is-shattering');
-        previous = 0;
-      } else if (settle < 1 || Math.abs((active ? 1 : 0) - opacity) > 0.01) {
-        frame = requestAnimationFrame(draw);
-      }
-    }
-
-    function update() {
-      if (reduced.matches) {
-        cancelAnimationFrame(frame);
-        frame = 0;
-        button.classList.remove('is-shattering');
-        return;
-      }
-      if ((hovering || focused) && !button.classList.contains('is-shattering')) {
-        prepare();
-        start = performance.now();
-        opacity = 0;
-        previous = 0;
-        button.classList.add('is-shattering');
-      }
-      if (!frame) frame = requestAnimationFrame(draw);
-    }
-    listen('pointerenter', event => {
-      if (event.pointerType === 'touch') return;
-      hovering = true;
-      update();
-    });
-    listen('pointerleave', () => {
-      hovering = false;
-      update();
-    });
-    listen('focus', () => {
-      focused = button.matches(':focus-visible');
-      update();
-    });
-    listen('blur', () => {
-      focused = false;
-      update();
-    });
-    listen('pointerdown', event => {
-      if (event.pointerType === 'touch') {
-        hovering = true;
-        update();
-      }
-    });
-    listen('pointerup', event => {
-      if (event.pointerType === 'touch') {
-        hovering = false;
-        update();
-      }
-    });
-    listen('pointercancel', () => {
-      hovering = false;
-      update();
-    });
-    listen('pointermove', event => {
-      const rect = button.getBoundingClientRect();
-      button.style.setProperty('--halo-x', event.clientX - rect.left + 'px');
-      button.style.setProperty('--halo-y', event.clientY - rect.top + 'px');
-    });
-    const observer = new ResizeObserver(() => {
-      if (button.classList.contains('is-shattering')) {
-        prepare();
-        if (!frame) frame = requestAnimationFrame(draw);
-      }
-    });
-    observer.observe(button);
-    reduced.addEventListener('change', update, { signal: listeners.signal });
-    cleanup.push(() => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    });
+// Botões dos planos: o brilho da borda acompanha o ponteiro.
+document.querySelectorAll('.plan-subscribe').forEach(button => {
+  button.addEventListener('pointermove', event => {
+    const rect = button.getBoundingClientRect();
+    button.style.setProperty('--halo-x', event.clientX - rect.left + 'px');
+    button.style.setProperty('--halo-y', event.clientY - rect.top + 'px');
   });
-  addEventListener(
-    'pagehide',
-    event => {
-      if (event.persisted) return;
-      listeners.abort();
-      cleanup.forEach(dispose => dispose());
-    },
-    { signal: listeners.signal }
-  );
-})();
+});
 
 // Planos: destaque visual da opção selecionada.
 (() => {

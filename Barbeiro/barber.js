@@ -3,7 +3,7 @@
   const api = window.gurenApi;
   const initial = await api.load();
   api.renderTerms(initial);
-  const { times, getBlocks } = window.gurenAgenda;
+  const { rules, getBlocks } = window.gurenAgenda;
   const catalog = window.gurenPreviewCatalog;
   const attendances = [];
   const appointments = [];
@@ -61,7 +61,7 @@
         existing?.service
       );
       adicionarCampo(fields, 'Data', 'date', 'date', existing?.date || localDate());
-      select('Horário', 'time', [['', 'Selecione'], ...times.map(x => [x, x])], existing?.time);
+      select('Horário', 'time', [['', 'Selecione'], ...rules().times.map(x => [x, x])], existing?.time);
     } else if (type === 'client') {
       $('#dialog-title').textContent = 'Novo cliente';
       $('#dialog-description').textContent =
@@ -76,7 +76,7 @@
       $('#dialog-description').textContent =
         'O horário ficará indisponível para novos agendamentos.';
       adicionarCampo(fields, 'Data', 'date', 'date', localDate());
-      select('Horário', 'time', [['', 'Selecione'], ...times.map(x => [x, x])]);
+      select('Horário', 'time', [['', 'Selecione'], ...rules().times.map(x => [x, x])]);
       adicionarCampo(fields, 'Motivo', 'reason', 'text', '', false);
     }
     dialog.showModal();
@@ -197,7 +197,7 @@
             }
           ]);
         }
-        if (gurenClock.now().getTime() >= start + 600_000)
+        if (gurenClock.now().getTime() >= start + rules().lateMinutes * 60_000)
           actions.push(['Registrar falta', () => updateStatus(item, 'absent')]);
       }
       agenda.append(
@@ -294,7 +294,10 @@
     clients.splice(0, clients.length, ...data.clients);
   }
   async function refresh() {
-    applyData(await api.load());
+    const previousTerms = api.data.terms;
+    const data = await api.load();
+    if (JSON.stringify(previousTerms) !== JSON.stringify(data.terms)) api.renderTerms(data);
+    applyData(data);
     render();
   }
   document.addEventListener('click', event => {

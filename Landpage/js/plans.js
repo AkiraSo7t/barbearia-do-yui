@@ -35,6 +35,8 @@
 
   const dialog = section.querySelector('.plan-dialog');
   const continueButton = dialog.querySelector('[data-login-button]');
+  const benefits = dialog.querySelector('.plan-dialog-benefits');
+  const benefitSection = dialog.querySelector('.plan-dialog-details');
   const formatPrice = new Intl.NumberFormat('pt-BR', {
     style: 'currency',
     currency: 'BRL',
@@ -45,16 +47,27 @@
   function showPlan(card) {
     dialog.querySelector('#plan-dialog-title').textContent =
       'Plano ' + card.querySelector('.plan-name-text').textContent;
-    dialog.querySelector('.plan-dialog-price').textContent =
-      formatPrice.format(Number(card.dataset.price)) + ' / mês';
+    const unavailable = card.querySelector('.plan-subscribe').disabled;
+    dialog.querySelector('[data-plan-dialog-amount]').textContent = unavailable
+      ? 'Indisponível'
+      : formatPrice.format(Number(card.dataset.price));
+    dialog.querySelector('[data-plan-dialog-period]').hidden = unavailable;
+    const items = [...card.querySelectorAll('.plan-inclusions li')].map(item => {
+      const copy = document.createElement('li');
+      copy.textContent = item.textContent;
+      return copy;
+    });
+    benefits.replaceChildren(...items);
+    benefitSection.hidden = unavailable || !items.length;
     continueButton.dataset.plan = card.dataset.plan;
-    continueButton.disabled = card.querySelector('.plan-subscribe').disabled;
+    continueButton.disabled = unavailable;
   }
   async function refreshCatalog() {
     try {
       const response = await fetch('/api/catalog', { cache: 'no-store' });
       if (!response.ok) return;
-      const { plans } = await response.json();
+      const { plans, operation } = await response.json();
+      window.gurenAgenda.renderRules(operation);
       const available = new Map(plans.map(plan => [plan.id, plan]));
       for (const card of cards) {
         const plan = available.get(card.dataset.plan);

@@ -8,13 +8,15 @@
     <link rel="stylesheet" href="../assets/staff-panel.css" />
     <link rel="stylesheet" href="../assets/panel-theme.css?v=9" />
     <link rel="stylesheet" href="../assets/demo-clock.css" />
-    <script src="../assets/api.js?v=panel-session-1" defer></script>
+    <script src="../assets/api.js?v=operacao-1" defer></script>
     <script src="../assets/demo-clock.js" defer></script>
     <script src="../assets/panel-theme.js?v=api-1" defer></script>
-    <script src="../assets/agenda-rules.js?v=api-1" defer></script>
-    <script src="../assets/staff-panel.js?v=staff-pix-1" defer></script>
+    <script src="../assets/agenda-rules.js?v=operacao-1" defer></script>
+    <script src="../assets/staff-panel.js?v=precos-1" defer></script>
     <script src="../assets/preview-catalog.js?v=api-1" defer></script>
-    <script src="barber.js?v=clients-read-1" defer></script>
+    <script src="barber.js?v=operacao-1" defer></script>
+    <link rel="stylesheet" href="../assets/service-prices.css" />
+    <script src="../assets/service-prices.js" defer></script>
   </head>
   <body>
     <div class="app">
@@ -54,6 +56,9 @@
             title="Pagamentos"
           >
             <img src="../User/assets/icons/credit-card.svg" alt="" />
+          </button>
+          <button class="nav-button" data-view="precos" aria-label="Preços avulsos" title="Preços avulsos">
+            <img src="../User/assets/icons/scissors.svg" alt="" />
           </button>
           <button class="nav-button" data-view="termos" aria-label="Termos" title="Termos">
             <img src="../User/assets/icons/scroll-text.svg" alt="" />
@@ -163,9 +168,9 @@
               <article class="card info-card">
                 <h2>Antes de agendar</h2>
                 <div class="info-row">
-                  <strong>Atendimento</strong><span>Segunda a sábado, exceto no Natal</span>
+                  <strong>Atendimento</strong><span data-operation="calendar"></span>
                 </div>
-                <div class="info-row"><strong>Intervalo</strong><span>12h às 13h</span></div>
+                <div class="info-row"><strong>Intervalo</strong><span data-operation="interval"></span></div>
                 <div class="info-row"><strong>Prévia</strong><span>Sem reserva real</span></div>
               </article>
             </div>
@@ -219,15 +224,24 @@
               <article class="card info-card">
                 <h2>Horário de referência</h2>
                 <div class="info-row">
-                  <strong>Dias</strong><span>Segunda a sábado, exceto no Natal</span>
+                  <strong>Dias</strong><span data-operation="calendar"></span>
                 </div>
-                <div class="info-row"><strong>Atendimento</strong><span>07h às 20h</span></div>
-                <div class="info-row"><strong>Intervalo</strong><span>12h às 13h</span></div>
+                <div class="info-row"><strong>Atendimento</strong><span data-operation="hours"></span></div>
+                <div class="info-row"><strong>Intervalo</strong><span data-operation="interval"></span></div>
                 <p class="footnote">
                   A disponibilidade real dependerá da conexão com o sistema de agendamento.
                 </p>
               </article>
             </div>
+          </section>
+          <section class="view" id="view-precos" aria-labelledby="title-precos">
+            <div class="page-heading">
+              <div><h1 id="title-precos">Preços avulsos</h1></div>
+            </div>
+            <article class="card section-card">
+              <ul class="service-price-list" data-service-prices></ul>
+              <p role="status" data-service-prices-status></p>
+            </article>
           </section>
           <section class="view" id="view-pagamentos">
             <div class="page-heading">

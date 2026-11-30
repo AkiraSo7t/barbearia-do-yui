@@ -166,48 +166,13 @@ ul {
   align-items: center;
 }
 
-.client-strip {
-  display: flex;
-  align-items: center;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-  touch-action: pan-y;
-}
 
-.client-strip::-webkit-scrollbar {
-  display: none;
-}
 
-.client-logo {
-  flex: 0 0 var(--medida-logo-largura);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
 
-.client-logo img {
-  display: block;
-  object-fit: contain;
-  object-position: center;
-}
 
-.client-logo.mitchell-ness {
-  flex-basis: var(--medida-logo-largura-2);
-}
 
-.client-logo.wide {
-  flex-basis: var(--medida-logo-largura-3);
-}
 
-.client-logo.sony {
-  flex-basis: var(--medida-logo-largura-2);
-}
 
-.client-logo.gillette {
-  flex-basis: var(--medida-logo-largura-4);
-}
 
 .street-review {
   display: grid;
@@ -305,63 +270,17 @@ img {
   height: 100%;
 }
 
-.client-strip {
-  --logo-slot-height: 94px;
-  --logo-image-height: 44px;
-}
 
-.client-logo {
-  width: var(--medida-logo-largura);
-  height: var(--logo-slot-height);
-}
 
-.client-logo img {
-  width: 100%;
-  height: var(--logo-image-height);
-  max-width: 100%;
-  max-height: var(--logo-image-height);
-}
 
-.client-logo.sm img {
-  height: 44px;
-  max-height: 44px;
-}
 
-.client-logo.sony img {
-  height: 27px;
-  max-height: 27px;
-}
 
-.client-logo.nike img {
-  height: 25px;
-  max-height: 25px;
-}
 
-.client-logo.gillette img {
-  height: 30px;
-  max-height: 30px;
-}
 
-.client-logo.on-running img {
-  height: 58px;
-  max-height: 58px;
-}
 
-.client-logo.mitchell-ness {
-  width: var(--medida-logo-largura-2);
-}
 
-.client-logo.wide {
-  width: var(--medida-logo-largura-3);
-}
 
-.client-logo.sony {
-  width: var(--medida-logo-largura-2);
-}
 
-.client-logo.gillette {
-  width: var(--medida-logo-largura-4);
-}
 
 .street-review {
   min-height: 540px;
@@ -452,34 +371,12 @@ body {
   padding: 22px 0;
 }
 
-.client-strip {
-  gap: 14px;
-  padding: 22px 5%;
-}
 
-.client-logo {
-  padding: 16px 20px;
-}
 
-.client-logo img {
-  margin: auto;
-}
 
-.client-logo.mitchell-ness {
-  padding-inline: var(--espaco-logo-padding-inline);
-}
 
-.client-logo.wide {
-  padding-inline: var(--espaco-logo-padding-inline);
-}
 
-.client-logo.sony {
-  padding-inline: var(--espaco-logo-padding-inline);
-}
 
-.client-logo.gillette {
-  padding-inline: var(--espaco-logo-padding-inline);
-}
 
 .street-review-photo {
   margin: 0;
@@ -813,12 +710,6 @@ body {
   color: var(--cor-branco);
 }
 
-.client-strip {
-  border-top: 2px solid var(--cor-destaque);
-  border-bottom: 2px solid var(--cor-destaque);
-  background: var(--cor-fundo-creme) !important;
-  color: var(--cor-texto-escuro);
-}
 
 .street-review {
   background: var(--cor-fundo-escuro);
@@ -940,13 +831,7 @@ html.lenis.lenis-smooth {
   pointer-events: none;
 }
 
-.client-strip {
-  cursor: grab;
-}
 
-.client-strip.dragging {
-  cursor: grabbing;
-}
 
 #throne-book-pill {
   transform: translateX(-50%);
@@ -969,29 +854,11 @@ html.lenis.lenis-smooth {
     flex-basis: var(--medida-galeria-card-largura-celular);
   }
 
-  .client-logo {
-    flex-basis: var(--medida-logo-largura-celular);
-  }
 
-  .client-logo.mitchell-ness {
-    flex-basis: var(--medida-logo-largura-celular-5);
-  }
 
-  .client-logo.wide {
-    flex-basis: var(--medida-logo-largura-celular-2);
-  }
 
-  .client-logo.sony {
-    flex-basis: var(--medida-logo-largura-celular-3);
-  }
 
-  .client-logo.gillette {
-    flex-basis: var(--medida-logo-largura-celular-4);
-  }
 
-  .client-logo.mitchell-ness {
-    flex-basis: var(--medida-logo-largura-celular-5);
-  }
 
   .street .site-nav .navlinks a:not(.book) {
     display: none;
@@ -1022,59 +889,17 @@ html.lenis.lenis-smooth {
     height: 100%;
   }
 
-  .client-strip {
-    --logo-slot-height: 84px;
-    --logo-image-height: 38px;
-  }
 
-  .client-logo {
-    width: var(--medida-logo-largura-celular);
-  }
 
-  .client-logo.mitchell-ness {
-    width: var(--medida-logo-largura-celular-2);
-  }
 
-  .client-logo.wide {
-    width: var(--medida-logo-largura-celular-2);
-  }
 
-  .client-logo.sm img {
-    height: 38px;
-    max-height: 38px;
-  }
 
-  .client-logo.sony {
-    width: var(--medida-logo-largura-celular-3);
-  }
 
-  .client-logo.gillette {
-    width: var(--medida-logo-largura-celular-4);
-  }
 
-  .client-logo.mitchell-ness {
-    width: var(--medida-logo-largura-celular-5);
-  }
 
-  .client-logo.sony img {
-    height: 23px;
-    max-height: 23px;
-  }
 
-  .client-logo.nike img {
-    height: 21px;
-    max-height: 21px;
-  }
 
-  .client-logo.gillette img {
-    height: 25px;
-    max-height: 25px;
-  }
 
-  .client-logo.on-running img {
-    height: 50px;
-    max-height: 50px;
-  }
 
   .street .site-nav {
     height: 57px;
@@ -1104,14 +929,7 @@ html.lenis.lenis-smooth {
     scroll-padding-inline: 7%;
   }
 
-  .client-strip {
-    gap: 10px;
-    padding: 18px 5%;
-  }
 
-  .client-logo {
-    padding: 14px 18px;
-  }
 
   .street .site-hero {
     padding-top: 72px;
@@ -1222,6 +1040,11 @@ html.lenis.lenis-smooth {
 
 .gallery-scroll-active .street-gallery-stage {
   scroll-snap-type: none;
+}
+
+#galeria,
+#street-services-title-02 {
+  scroll-margin-top: 76px;
 }
 
 /* Controle flutuante de reserva desativado. */

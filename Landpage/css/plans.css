@@ -105,8 +105,7 @@
   margin-top: 7px;
   font: 500 10px/1.2 var(--fonte-detalhe);
 }
-.street-services .plan-subscribe,
-.street-services .plan-dialog-link {
+.street-services .plan-subscribe {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -163,10 +162,6 @@
   list-style: disc;
   color: var(--cor-texto-claro);
   font: 400 1rem/1.45 var(--fonte-corpo);
-}
-.street-services .plan-dialog-link:hover {
-  background: var(--cor-texto-claro);
-  color: var(--cor-texto-escuro);
 }
 .street-services .plan-subscribe {
   --fill-ease: cubic-bezier(0.165, 0.84, 0.44, 1);
@@ -244,47 +239,167 @@
 
 .street-services .plan-dialog {
   box-sizing: border-box;
-  width: min(440px, calc(100vw - 32px));
-  padding: 30px;
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--cor-borda-servicos);
+  border-radius: 16px;
   background: var(--cor-fundo-escuro);
   color: var(--cor-branco);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.45);
 }
+
 .street-services .plan-dialog::backdrop {
-  background: rgb(0 0 0 / 0.75);
+  background: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(4px);
 }
-.street-services .plan-dialog-close {
-  float: right;
-  border: 0;
-  background: none;
-  color: inherit;
-  font-size: 28px;
-  cursor: pointer;
+
+.plan-dialog-card {
+  display: grid;
+  gap: 20px;
+  padding: clamp(18px, 5vw, 28px);
+  background: linear-gradient(145deg, var(--cor-variacao-04), transparent 65%);
 }
-.street-services .plan-dialog-kicker,
-.street-services .plan-dialog-note {
-  font: 400 11px/1.5 var(--fonte-detalhe);
+
+.plan-dialog-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
 }
+
 .street-services .plan-dialog h3 {
-  margin: 24px 0 8px;
+  margin: 0 0 8px;
   color: inherit;
-  font: 400 46px/1 var(--fonte-titulo);
+  font: 400 clamp(34px, 6vw, 48px)/0.95 var(--fonte-titulo);
+  overflow-wrap: anywhere;
 }
-.street-services .plan-dialog-price {
-  font: 400 34px/1 var(--fonte-titulo);
+
+.plan-dialog-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  color: var(--cor-texto-claro);
+  font: 500 12px/1.3 var(--fonte-detalhe);
 }
-.street-services .plan-dialog-link {
-  margin-top: 26px;
+
+.plan-dialog-price strong {
+  font: 400 clamp(28px, 5vw, 36px)/1 var(--fonte-titulo);
 }
+
+.plan-dialog-details {
+  padding-top: 16px;
+  border-top: 1px solid var(--cor-borda-servicos);
+}
+
+.plan-dialog-details h4 {
+  margin: 0 0 8px;
+  color: var(--cor-branco);
+  font: 600 14px/1.3 var(--fonte-corpo);
+}
+
+.plan-dialog-benefits {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0 0 0 16px;
+  list-style: disc;
+  color: var(--cor-texto-claro);
+  font: 400 14px/1.5 var(--fonte-corpo);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.plan-dialog-close,
+.plan-dialog-link {
+  min-height: 44px;
+  border: 1px solid var(--cor-linha-link);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.plan-dialog-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--cor-branco);
+  font: 400 24px/1 var(--fonte-corpo);
+}
+
+.plan-dialog-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0 16px;
+  border-color: var(--cor-branco);
+  background: var(--cor-branco);
+  color: var(--cor-texto-escuro);
+  font: 600 12px/1.2 var(--fonte-detalhe);
+}
+
+.plan-dialog-close:hover {
+  border-color: var(--cor-branco);
+  background: var(--cor-variacao-04);
+}
+
+.plan-dialog-link:hover:not(:disabled) {
+  background: var(--cor-texto-claro);
+}
+
+.plan-dialog-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.plan-dialog :is(.plan-dialog-close, .plan-dialog-link):focus-visible {
+  outline: 2px solid var(--cor-texto-claro);
+  outline-offset: 3px;
+}
+
 @media (max-width: 900px) {
   .street-services .plans-grid {
+    grid-template-columns: 1fr;
     gap: 16px;
+  }
+  .street-services .plan-card:has(.plan-choice[aria-pressed='true']) .plan-panel {
+    top: 0;
+  }
+  .street-services .plan-panel {
+    min-height: 0;
   }
 }
 @media (max-width: 760px) {
+  .street-services {
+    padding-inline: max(16px, 5%);
+    padding-bottom: 44px;
+  }
   .street-services .plans-grid {
-    grid-template-columns: 1fr;
     gap: 14px;
+  }
+  .street-services .plan-card {
+    padding: 0;
+  }
+  .street-services .plan-panel-content {
+    padding: 20px 18px;
+    gap: 16px;
+  }
+  .street-services .plan-subscribe {
+    min-height: 44px;
+    font-size: 11px;
+  }
+  .street-services .plan-inclusions {
+    font-size: clamp(0.9375rem, 3.8vw, 1rem);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -304,6 +419,7 @@
   .street-services .plan-panel,
   .street-services .plan-button-label,
   .street-services .plan-arrow,
+  .street-services .plan-dialog-close,
   .street-services .plan-dialog-link {
     transition: none;
   }
@@ -442,13 +558,13 @@
     object-position: 52% center;
   }
   .guren-footer {
-    padding-left: 7%;
-    padding-right: 7%;
+    padding: max(56px, calc(env(safe-area-inset-top, 0px) + 48px)) 6%
+      max(40px, calc(env(safe-area-inset-bottom, 0px) + 32px));
     gap: 32px;
   }
   .guren-footer-top {
     grid-template-columns: minmax(0, 1fr);
-    gap: 32px;
+    gap: 28px;
   }
   .guren-footer-hours {
     grid-column: auto;
@@ -457,18 +573,29 @@
   .guren-footer-nav,
   .guren-footer-hours {
     font-size: 15px;
-    gap: 10px;
+    gap: 8px;
+  }
+  .guren-footer-contact a,
+  .guren-footer-nav a {
+    display: inline-block;
+    padding-block: 6px;
   }
   .guren-footer-label {
     margin-bottom: 4px;
   }
   .guren-footer-brand {
-    font-size: clamp(72px, min(24vw, 20svh), 140px);
+    font-size: clamp(64px, min(24vw, 18svh), 132px);
   }
 }
 
 #contato {
   scroll-margin-top: 92px;
+}
+
+@media (max-width: 760px) {
+  #contato {
+    scroll-margin-top: 76px;
+  }
 }
 
 button.guren-footer-book {

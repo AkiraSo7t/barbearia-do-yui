@@ -45,10 +45,11 @@
     e.preventDefault();
     closeMenu();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (window.lenis) window.lenis.scrollTo(target, { offset: -92, immediate: reduced });
+    const scrollOffset = mobile.matches ? -76 : -92;
+    if (window.lenis) window.lenis.scrollTo(target, { offset: scrollOffset, immediate: reduced });
     else
       window.scrollTo({
-        top: Math.max(0, scrollY + target.getBoundingClientRect().top - 92),
+        top: Math.max(0, scrollY + target.getBoundingClientRect().top + scrollOffset),
         behavior: reduced ? 'instant' : 'smooth'
       });
     history.replaceState(null, '', link.getAttribute('href'));
@@ -117,13 +118,15 @@
             0
           );
         }
-        timeline.progress(small ? 0 : 1).pause();
+        const noHover = matchMedia('(hover: none), (pointer: coarse)').matches;
+        timeline.progress(small || noHover ? 0 : 1).pause();
         let hovered = false;
-        let targetProgress = small ? 0 : 1;
+        let targetProgress = small || noHover ? 0 : 1;
         let transition;
         const update = () => {
           const keyboardFocus = shell.querySelector(':focus-visible') !== null;
-          const next = !small && !hovered && !keyboardFocus ? 1 : 0;
+          // Em tablets e telas de toque, os links permanecem visíveis sem depender de hover.
+          const next = !small && !noHover && !hovered && !keyboardFocus ? 1 : 0;
           if (next === targetProgress) return;
           targetProgress = next;
           transition?.kill();

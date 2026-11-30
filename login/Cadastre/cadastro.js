@@ -33,7 +33,8 @@
     return area + value.slice(2, split) + '-' + value.slice(split);
   };
   applyMask(phone, 11, formatPhone);
-  applyMask(whatsapp, 11, value => value);
+  // O WhatsApp é salvo sem DDD, somente com o número local.
+  applyMask(whatsapp, 9, value => value);
   applyMask(cpf, 11, value => {
     let formatted = value.slice(0, 3);
     if (value.length > 3) formatted += '.' + value.slice(3, 6);
@@ -66,8 +67,8 @@
       ],
       [
         whatsapp,
-        whatsappDigits.length < 8 || whatsappDigits.length > 11
-          ? 'Digite um WhatsApp com 8 a 11 números.'
+        whatsappDigits.length < 8 || whatsappDigits.length > 9
+          ? 'Digite um WhatsApp sem DDD, com 8 ou 9 números.'
           : ''
       ],
       [cpf, digits(cpf.value).length !== 11 ? 'Informe os 11 números do CPF.' : ''],

@@ -2,6 +2,7 @@ import { publicUser, requireRole } from '../auth.js';
 import { comId } from '../database.js';
 import { fail } from '../validation.js';
 import { dadosDoCliente } from './clientes.js';
+import { operationRules } from '../operation.js';
 
 // O filtro pelo cliente limita tanto a agenda quanto os aceites que ele pode consultar.
 export function registrarPainel(app, db) {
@@ -12,7 +13,7 @@ export function registrarPainel(app, db) {
   app.get('/api/panel', async (req, res) => {
     const isClient = req.user.role === 'cliente';
     const filter = isClient ? { clientId: req.user._id } : {};
-    const [bookings, blocks, clientList, serviceList, planList, occupied, terms, acceptances] =
+    const [bookings, blocks, clientList, serviceList, planList, occupied, terms, acceptances, operation] =
       await Promise.all([
         agenda
           .find({ ...filter, kind: 'booking' })
@@ -24,11 +25,12 @@ export function registrarPainel(app, db) {
         plans.find({ active: true }).toArray(),
         agenda.find({ reserved: true }, { projection: { date: 1, time: 1 } }).toArray(),
         db.collection('termos').find({ active: true }).toArray(),
-        db.collection('aceites_termos').find(filter).toArray()
+        db.collection('aceites_termos').find(filter).toArray(),
+        operationRules(db)
       ]);
-    const clientData = await Promise.all(clientList.map(user => dadosDoCliente(db, user)));
+    const clientData = await Promise.all(clientList.map(user => dadosDoCliente(db, user, operation.absenceLimit)));
     res.json({
-      me: req.user.role === 'cliente' ? await dadosDoCliente(db, req.user) : publicUser(req.user),
+      me: req.user.role === 'cliente' ? await dadosDoCliente(db, req.user, operation.absenceLimit) : publicUser(req.user),
       bookings: bookings.map(comId),
       blocks: blocks.map(comId),
       clients: clientData,
@@ -36,7 +38,11 @@ export function registrarPainel(app, db) {
       services: serviceList.map(comId),
       plans: planList.map(comId),
       occupied: occupied.map(comId),
-      terms: terms.map(comId),
+      terms: terms.map(term => ({
+        id: term._id, serviceId: term.serviceId, title: term.title,
+        content: term.content, version: term.version
+      })),
+      operation,
       acceptances: acceptances.map(comId)
     });
   });

@@ -8,13 +8,15 @@ export function asaasConfig(env = process.env) {
   const key = env.ASAAS_API_KEY?.trim();
   const token = env.ASAAS_WEBHOOK_TOKEN?.trim();
   if (url !== sandbox) throw new Error('ASAAS_API_URL deve apontar para o Sandbox.');
-  if (key && !key.startsWith('$aact_hmlg_'))
+  if (key && !/^\$aact_hmlg_\S+$/.test(key))
     throw new Error('ASAAS_API_KEY deve ser uma chave Sandbox.');
   if (token && (token.length < 32 || token.length > 255 || /\s/.test(token) || token === key)) {
     throw new Error(
       'ASAAS_WEBHOOK_TOKEN deve ser um segredo separado, sem espaços, de 32 a 255 caracteres.'
     );
   }
+  if (Boolean(key) !== Boolean(token))
+    throw new Error('Configure ASAAS_API_KEY e ASAAS_WEBHOOK_TOKEN em conjunto.');
   return { url, key, token, enabled: Boolean(key && token) };
 }
 

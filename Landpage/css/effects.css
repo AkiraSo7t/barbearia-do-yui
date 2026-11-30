@@ -48,15 +48,15 @@
   top: 50%;
   box-sizing: border-box;
   width: var(--card-width);
-  height: 276px;
+  height: auto;
   aspect-ratio: 3 / 4;
-  margin: -138px 0 0 -103.5px;
+  margin: 0;
   padding: 0;
   flex: none;
   border-radius: 0;
   opacity: var(--card-opacity, 0);
   visibility: hidden;
-  transform: translate3d(var(--card-x, 0px), 0, 0) scale(var(--card-scale, 1));
+  transform: translate3d(calc(-50% + var(--card-x, 0px)), -50%, 0) scale(var(--card-scale, 1));
   transform-origin: center center;
   transition:
     transform 1.5s cubic-bezier(0.33, 0, 0, 1),
@@ -82,16 +82,41 @@
   image-rendering: auto;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 960px) {
   .street-gallery .motion-focus {
-    height: min(132vw, 560px);
+    --card-width: clamp(165px, 24vw, 207px);
+    --card-gap: clamp(56px, 8vw, 90px);
+    --edge-fade: 14%;
+    --active-scale: 1.55;
+  }
+}
+
+@media (max-width: 760px) {
+  .street-gallery-heading {
+    top: 18px;
+    padding: 0 16px;
+    font-size: clamp(22px, 6.2vw, 28px);
+  }
+  .street-gallery .motion-focus {
+    --card-width: clamp(150px, 42vw, 195px);
+    --card-gap: clamp(44px, 12vw, 68px);
+    --band-padding: 16px;
+    --edge-fade: 8%;
+    --active-scale: 1.48;
+    height: clamp(440px, 118vw, 540px);
     padding: 0 var(--band-padding);
+  }
+  .street-gallery .motion-focus .street-gallery-card {
+    top: 55%;
   }
 }
 
 @media (max-width: 360px) {
   .street-gallery .motion-focus {
-    --active-scale: 1.48;
+    --card-width: 144px;
+    --card-gap: 44px;
+    --active-scale: 1.44;
+    height: 430px;
   }
 }
 
@@ -161,8 +186,8 @@
   --glow-radius: 12px;
 }
 
-/* Botões: partículas durante a interação. */
-.shatter-button {
+/* Botões dos planos: brilho na borda. */
+.street-services .plan-subscribe {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -170,11 +195,11 @@
   --halo-y: 50%;
 }
 
-.street-services .plan-subscribe.shatter-button {
+.street-services .plan-subscribe {
   border-radius: 999px;
 }
 
-.shatter-button::after {
+.street-services .plan-subscribe::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -193,43 +218,16 @@
   pointer-events: none;
 }
 
-.street-services .plan-subscribe.shatter-button::before {
+.street-services .plan-subscribe::before {
   transform: none;
   background: radial-gradient(100px circle at var(--halo-x) var(--halo-y), #ffffff18, transparent);
   transition: none;
 }
 
-.shatter-label {
+.plan-subscribe-label {
   display: block;
   width: 100%;
   pointer-events: none;
-}
-
-.shatter-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  opacity: 0;
-}
-
-.shatter-button.is-shattering .shatter-canvas {
-  opacity: 1;
-}
-
-.shatter-button.is-shattering .shatter-label {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shatter-button.is-shattering .shatter-canvas {
-    opacity: 0;
-  }
-
-  .shatter-button.is-shattering .shatter-label {
-    opacity: 1;
-  }
 }
 
 /* Planos: destaque visual da opção selecionada. */

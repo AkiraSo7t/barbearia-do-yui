@@ -1,0 +1,109 @@
+.service-price-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.service-price-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+}
+
+.service-price-list li+li {
+  border-top: 1px solid var(--panel-line, #8885);
+}
+
+.service-price-list strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+[data-service-prices-status]:empty {
+  display: none;
+}
+
+.plans-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+
+.plans-heading-row .service-price-toggle {
+  gap: 8px;
+  min-height: 44px;
+  margin: 4px 4px 8px auto;
+  cursor: pointer;
+}
+
+.service-price-dialog {
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #777;
+  border-radius: 14px;
+  background: var(--cor-fundo-escuro, #050505);
+  color: var(--cor-branco, #fff);
+  font-family: var(--fonte-corpo, sans-serif);
+}
+
+.service-price-dialog::backdrop {
+  background: #000a;
+}
+
+.service-price-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.service-price-heading h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.service-price-heading button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #777;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+:is(.service-price-toggle, .service-price-heading button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+@media (max-width: 560px) {
+  .plans-heading-row {
+    gap: 10px 12px;
+    padding: 20px 0 14px;
+  }
+
+  .plans-heading-row .street-services-head {
+    padding: 0;
+  }
+
+  .plans-heading-row .service-price-toggle {
+    margin: 0;
+  }
+
+  .service-price-dialog {
+    padding: 16px;
+  }
+}

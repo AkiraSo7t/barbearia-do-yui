@@ -13,25 +13,17 @@ Na pasta do projeto:
 
 Abra http://127.0.0.1:3000. Para reiniciar automaticamente ao editar o servidor, use npm run dev.
 
-O padrão é mongodb://127.0.0.1:27017/guren. Para mudar porta, endereço ou banco, use o .env da raiz. As configurações existentes em server/.env continuam funcionando. O arquivo .env é privado e está no .gitignore.
+O padrão é mongodb://127.0.0.1:27017/guren. Para mudar porta, endereço ou banco, use o .env da raiz. Use o .env da raiz como arquivo principal e consulte server/.env.example para a lista de variáveis. O server/.env existente continua aceito como configuração legada, com prioridade para o .env da raiz. O arquivo .env é privado e está no .gitignore.
 
 ## Contas
 
 O cliente cria sua conta pela página Cadastre-se e entra com nome completo ou CPF e senha. Em caso de nomes iguais, o sistema solicita o CPF.
 
-Enquanto o projeto está em demonstração, a página de login exibe duas contas prontas, criadas automaticamente quando o servidor inicia:
-
-- Barbeiro: `barbeiro.guren` / `Barbeiro@123`
-- Administrador: `admin.guren` / `Admin@123`
-
-As contas existentes não têm suas senhas redefinidas ao reiniciar o servidor.
-
-Crie as contas da equipe pelo terminal:
-
-    npm run criar-usuario -- --perfil administrador --nome "Seu Nome" --usuario seu.usuario
-    npm run criar-usuario -- --perfil barbeiro --nome "Nome do Barbeiro" --usuario nome.barbeiro
-
-O comando pede a senha e grava somente o hash. Sair da conta fica em Configurações. A opção Lembrar de mim mantém a sessão por até sete dias. Sem essa opção a sessão tem prazo máximo de oito horas.
+Em desenvolvimento local, as contas de demonstração são criadas quando
+`DEMO_BARBER_PASSWORD` e `DEMO_ADMIN_PASSWORD` estão no .env privado. Use os
+usuários `barbeiro.guren` e `admin.guren`, com as respectivas senhas do .env.
+O túnel rejeita essas contas e suas sessões. Para provisionar um acesso nominal
+da equipe, use `npm run criar-usuario` conforme a ajuda do comando.
 
 ## Por onde começar a ler
 
@@ -126,4 +118,11 @@ Quando o resultado da criação de uma cobrança é incerto, o servidor procura 
 
 Os testes usam o MongoDB em 127.0.0.1:27017 e criam um banco guren_test_ com nome aleatório. Somente esse banco é removido ao terminar.
 
-Para publicar com HTTPS, configure NODE_ENV=production para habilitar cookies Secure. Se houver proxy reverso, ajuste a origem e o trust proxy de acordo com a hospedagem.
+Para usar Cloudflare Tunnel no mesmo computador, mantenha HOST=127.0.0.1 e
+configure CLOUDFLARE_ORIGIN com a origem HTTPS pública, sem caminho. Preserve
+o cabeçalho Host original na configuração do túnel. O servidor só confia no
+IP e no protocolo do Cloudflare quando o salto é local e o Host coincide com
+a origem informada. Ao trocar o endereço de um túnel temporário, atualize essa
+variável e reinicie o Express. O acesso direto pelo endereço local usa HTTP.
+Cookies da origem HTTPS recebem Secure. O Pix permanece no Asaas Sandbox,
+inclusive quando NODE_ENV=production. Não publique a conexão do MongoDB.

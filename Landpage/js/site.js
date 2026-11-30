@@ -1,7 +1,6 @@
 function initSite() {
   initSmoothScroll();
   initHeroTitleAnimation();
-  initClientStrip();
 }
 if (document.readyState === 'loading')
   document.addEventListener('DOMContentLoaded', initSite, { once: true });
@@ -105,96 +104,4 @@ function initHeroTitleAnimation() {
   }
   if (hero.classList.contains('hero-scroll-active')) attachToScroll();
   else window.addEventListener('hero-ready', attachToScroll, { once: true });
-}
-
-// Eventos e animação da faixa de clientes, com arraste e inércia.
-function initClientStrip() {
-  const clientStrip = document.querySelector('.client-strip');
-  if (clientStrip) {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const originalChildren = Array.from(clientStrip.children);
-    originalChildren.forEach(child => {
-      const clone = child.cloneNode(true);
-      clone.setAttribute('aria-hidden', 'true');
-      clientStrip.appendChild(clone);
-    });
-    let isHovered = false;
-    let isDragging = false;
-    let startX = 0;
-    let scrollStart = 0;
-    let lastX = 0;
-    let lastTime = 0;
-    let velocity = 0;
-    let animationId = null;
-    let inertiaId = null;
-    const baseSpeed = 0.7; // pixels por quadro
-    clientStrip.addEventListener('mouseenter', () => {
-      isHovered = true;
-    });
-    clientStrip.addEventListener('mouseleave', () => {
-      isHovered = false;
-    });
-    clientStrip.addEventListener('focusin', () => {
-      isHovered = true;
-    });
-    clientStrip.addEventListener('focusout', () => {
-      isHovered = false;
-    });
-    const autoScroll = () => {
-      if (!prefersReducedMotion && !isHovered && !isDragging) {
-        clientStrip.scrollLeft += baseSpeed;
-        const halfWidth = clientStrip.scrollWidth / 2;
-        if (clientStrip.scrollLeft >= halfWidth) {
-          clientStrip.scrollLeft -= halfWidth;
-        }
-      }
-      animationId = requestAnimationFrame(autoScroll);
-    };
-    if (!prefersReducedMotion) {
-      animationId = requestAnimationFrame(autoScroll);
-    }
-    clientStrip.addEventListener('pointerdown', e => {
-      isDragging = true;
-      clientStrip.classList.add('dragging');
-      cancelAnimationFrame(inertiaId);
-      startX = e.pageX - clientStrip.offsetLeft;
-      scrollStart = clientStrip.scrollLeft;
-      lastX = e.pageX;
-      lastTime = performance.now();
-      velocity = 0;
-    });
-    window.addEventListener('pointermove', e => {
-      if (!isDragging) return;
-      const x = e.pageX - clientStrip.offsetLeft;
-      const walk = x - startX;
-      clientStrip.scrollLeft = scrollStart - walk;
-      const now = performance.now();
-      const dt = now - lastTime;
-      if (dt > 0) {
-        velocity = (lastX - e.pageX) / dt;
-      }
-      lastX = e.pageX;
-      lastTime = now;
-    });
-    const endDrag = () => {
-      if (!isDragging) return;
-      isDragging = false;
-      clientStrip.classList.remove('dragging');
-      let currentVelocity = velocity * 15;
-      const friction = 0.92;
-      const applyInertia = () => {
-        if (Math.abs(currentVelocity) > 0.1 && !isDragging) {
-          clientStrip.scrollLeft += currentVelocity;
-          const halfWidth = clientStrip.scrollWidth / 2;
-          if (clientStrip.scrollLeft >= halfWidth) clientStrip.scrollLeft -= halfWidth;
-          if (clientStrip.scrollLeft <= 0) clientStrip.scrollLeft += halfWidth;
-          currentVelocity *= friction;
-          inertiaId = requestAnimationFrame(applyInertia);
-        }
-      };
-      inertiaId = requestAnimationFrame(applyInertia);
-    };
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
-  }
 }

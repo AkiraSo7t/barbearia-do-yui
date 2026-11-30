@@ -2,7 +2,7 @@
 (async () => {
   const api = window.gurenApi;
   const initial = await api.load();
-  api.renderTerms(initial);
+  api.renderTerms(initial, resumeBooking);
   const views = [...document.querySelectorAll('.view')];
   const navButtons = [...document.querySelectorAll('.nav-item, .top-tab')];
   navButtons
@@ -15,19 +15,63 @@
   const menuButton = document.querySelector('.mobile-menu');
   const dialog = document.getElementById('booking-dialog');
   const bookingForm = document.getElementById('booking-form');
-  const { times, isOpenDate, getBlocks } = window.gurenAgenda;
+  const { rules, isOpenDate, getBlocks } = window.gurenAgenda;
   const catalog = window.gurenPreviewCatalog;
-  const serviceSelect = bookingForm.elements.service;
-  serviceSelect.options.length = 1;
-  for (const service of catalog.getServices().filter(item => item.active)) {
-    serviceSelect.add(new Option(service.name, service.name));
+  const serviceOptions = document.getElementById('booking-service-options');
+  const serviceSummary = document.getElementById('booking-service-summary');
+  const bookingTotal = document.getElementById('booking-total');
+  const bookingTotalValue = bookingTotal.querySelector('strong');
+  const bookingTotalLabel = bookingTotal.querySelector('span');
+  const bookingCoverageNote = document.getElementById('booking-coverage-note');
+  let quoteVersion = 0;
+  let bookingQuote;
+  const serviceChoices = serviceOptions.closest('fieldset');
+  let catalogSignature;
+  const selectedServiceIds = () =>
+    [...serviceOptions.querySelectorAll('input:checked')].map(input => input.value);
+
+  function renderBookingServices(selected = selectedServiceIds()) {
+    const services = catalog.getServices().filter(item => item.active);
+    catalogSignature = JSON.stringify(services.map(({ id, name }) => [id, name]));
+    const checked = new Set(selected);
+    const options = services.map(service => {
+      const label = document.createElement('label');
+      label.className = 'booking-service-option';
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.name = 'serviceIds';
+      checkbox.value = service.id;
+      checkbox.checked = checked.has(service.id);
+      const copy = document.createElement('span');
+      copy.textContent = window.gurenServicePrices.displayName(service);
+      const coverage = document.createElement('small');
+      coverage.className = 'booking-service-coverage';
+      coverage.hidden = true;
+      copy.append(coverage);
+      label.append(checkbox, copy);
+      return label;
+    });
+    serviceOptions.replaceChildren(...options);
+    if (!options.length) {
+      const message = document.createElement('p');
+      message.textContent = 'Nenhum serviço disponível no momento.';
+      serviceOptions.append(message);
+    }
   }
+
   const timeSelect = bookingForm.elements.time;
-  timeSelect.options.length = 1;
-  for (const time of times) timeSelect.add(new Option(time, time));
+  let displayedTimes;
   // Disponibilidade: desativa horários bloqueados pela equipe.
   const refreshBookingTimes = () => {
     const date = bookingForm.elements.date.value;
+    const times = rules().times;
+    if (times.join() !== displayedTimes) {
+      const previous = timeSelect.value;
+      timeSelect.options.length = 1;
+      for (const time of times) timeSelect.add(new Option(time, time));
+      timeSelect.value = times.includes(previous) ? previous : '';
+      displayedTimes = times.join();
+    }
     const blocked = new Set(
       getBlocks()
         .filter(item => item.date === date)
@@ -36,7 +80,10 @@
     for (const option of timeSelect.options) option.disabled = blocked.has(option.value);
     if (blocked.has(timeSelect.value)) timeSelect.value = '';
   };
-  bookingForm.elements.date.addEventListener('change', refreshBookingTimes);
+  bookingForm.elements.date.addEventListener('change', () => {
+    refreshBookingTimes();
+    updateBookingSelection();
+  });
   window.addEventListener('storage', refreshBookingTimes);
   const bookingList = document.getElementById('booking-list');
   const overviewNext = document.getElementById('overview-next');
@@ -44,6 +91,7 @@
   const feedback = document.getElementById('dialog-feedback');
   const appointments = initial.bookings;
   let editingId = null;
+  let bookingDraft;
   let toastTimer;
   const priceFormat = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
   const termsNote = document.getElementById('booking-terms-note');
@@ -68,12 +116,99 @@
     card.append(title, price, benefits, button);
     planGrid.append(card);
   }
-  const showTermRequirement = () => {
-    termsNote.hidden = !catalog.requiresPigmentationTerm(serviceSelect.value);
-  };
-  serviceSelect.addEventListener('change', showTermRequirement);
+  function pendingTerms(ids, data = api.data) {
+    return data.services
+      .filter(service => service.requiresTerm && ids.includes(service.id))
+      .map(service => data.terms.find(term => term.serviceId === service.id))
+      .filter(term => !term || !data.acceptances.some(
+        item => item.termId === term.id && item.version === term.version
+      ));
+  }
+
+  function showBookingTotal(item) {
+    const priced = item.services?.some(service => Object.hasOwn(service, 'covered'));
+    bookingTotal.toggleAttribute('data-addon-total', Boolean(priced));
+    const hasIncluded = item.services?.some(service => service.covered);
+    bookingTotalLabel.textContent = hasIncluded || item.weeklyLimitReached || document.body.hasAttribute('data-has-active-plan')
+      ? 'Total de adicionais'
+      : 'Total avulso';
+    bookingTotal.hidden = !Object.hasOwn(item, 'totalCents') || (priced && item.totalCents === 0);
+    bookingTotalValue.textContent = window.gurenServicePrices.format(item.totalCents);
+    bookingCoverageNote.hidden = !item.weeklyLimitReached;
+  }
+
+  async function updateBookingSelection() {
+    const ids = selectedServiceIds();
+    termsNote.hidden = Boolean(editingId) || !pendingTerms(ids).length;
+    if (editingId) return;
+
+    const version = ++quoteVersion;
+    bookingQuote = undefined;
+    for (const node of serviceOptions.querySelectorAll('small')) node.hidden = true;
+    bookingTotal.hidden = !ids.length;
+    bookingTotal.setAttribute('data-addon-total', '');
+    bookingTotalLabel.textContent = '';
+    bookingTotalValue.textContent = 'Calculando valor…';
+    bookingCoverageNote.hidden = true;
+    if (!ids.length) return;
+
+    try {
+      const date = bookingForm.elements.date.value;
+      const quote = await api.request('/bookings/quote', 'POST', { serviceIds: ids, date });
+      if (version !== quoteVersion || !dialog.open || editingId) return;
+      bookingQuote = quote;
+      for (const input of serviceOptions.querySelectorAll('input:checked')) {
+        const service = quote.services.find(item => item.id === input.value);
+        const label = input.closest('label').querySelector('small');
+        label.textContent = service.covered
+          ? 'Incluído no plano'
+          : (document.body.hasAttribute('data-has-active-plan') ? 'Adicional · ' : 'Avulso · ') +
+            window.gurenServicePrices.format(service.cents);
+        label.hidden = false;
+      }
+      showBookingTotal(quote);
+    } catch (error) {
+      if (version === quoteVersion) bookingTotalValue.textContent = error.message;
+    }
+  }
+
+  function openBookingTerms() {
+    const serviceIds = selectedServiceIds();
+    const pending = pendingTerms(serviceIds);
+    if (!pending.length) return;
+    if (pending.some(term => !term)) {
+      feedback.textContent = 'O termo de pigmentação está indisponível.';
+      return;
+    }
+    bookingDraft = {
+      serviceIds,
+      date: bookingForm.elements.date.value,
+      time: bookingForm.elements.time.value
+    };
+    dialog.close();
+    showView('termos');
+    notify('Aceite o termo de pigmentação para voltar ao agendamento.');
+    const button = document.querySelector('[data-api-terms] button:not(:disabled)');
+    button?.focus();
+  }
+
+  function resumeBooking(data) {
+    if (!bookingDraft || pendingTerms(bookingDraft.serviceIds, data).length) return;
+    const draft = bookingDraft;
+    showView('agendamentos');
+    openBooking(null, draft.date);
+    renderBookingServices(draft.serviceIds);
+    bookingForm.elements.time.value = draft.time;
+    refreshBookingTimes();
+    updateBookingSelection();
+    feedback.textContent = 'Termo aceito. Confira os dados e confirme seu agendamento.';
+  }
+  serviceOptions.addEventListener('change', () => {
+    feedback.textContent = '';
+    updateBookingSelection();
+  });
   for (const button of document.querySelectorAll('[data-service]')) {
-    if (![...serviceSelect.options].some(option => option.value === button.dataset.service)) {
+    if (!catalog.getServices().some(item => item.active && item.name === button.dataset.service)) {
       button.disabled = true;
       button.title = 'Serviço indisponível no catálogo.';
     }
@@ -85,6 +220,7 @@
     toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 4200);
   };
   const showView = name => {
+    if (name !== 'termos') bookingDraft = null;
     views.forEach(view => view.classList.toggle('is-visible', view.id === `view-${name}`));
     navButtons.forEach(button => {
       const active = button.dataset.view === name;
@@ -95,6 +231,8 @@
     sidebar.classList.remove('is-open');
     menuButton.setAttribute('aria-expanded', 'false');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (name === 'agendamentos') void window.gurenServicePrices.refresh();
+    if (name === 'termos') api.renderTerms(api.data, resumeBooking);
     if (name === 'pagamentos') void checkout.refreshHistory();
     history.replaceState(null, '', `#${name}`);
   };
@@ -111,10 +249,7 @@
       if (plan) void checkout.open(plan);
     }
   });
-  document.getElementById('view-pigmentation-term').addEventListener('click', () => {
-    dialog.close();
-    showView('termos');
-  });
+  document.getElementById('view-pigmentation-term').addEventListener('click', openBookingTerms);
   menuButton.addEventListener('click', () => {
     const open = sidebar.classList.toggle('is-open');
     menuButton.setAttribute('aria-expanded', String(open));
@@ -156,23 +291,34 @@
   }
   const openBooking = (appointment, date, service) => {
     editingId = appointment?.id ?? null;
+    quoteVersion++;
+    bookingQuote = undefined;
     feedback.textContent = '';
     bookingForm.reset();
-    bookingForm.elements.service.disabled = Boolean(appointment);
+    serviceChoices.hidden = Boolean(appointment);
+    serviceSummary.hidden = !appointment;
+    serviceSummary.textContent = appointment ? 'Serviços: ' + appointment.service : '';
+    if (!appointment) {
+      const preferred = catalog.getServices().find(item => item.active && item.name === service);
+      renderBookingServices(preferred ? [preferred.id] : []);
+    }
+    checkout.showPlan(api.data.me);
     bookingForm.elements.date.min = localDate(new Date());
     if (date) bookingForm.elements.date.value = date;
-    if (service) bookingForm.elements.service.value = service;
     document.getElementById('dialog-title').innerHTML = appointment
       ? 'REMARCAR<br>HORÁRIO<span class="accent">.</span>'
       : 'AGENDAR<br>HORÁRIO<span class="accent">.</span>';
     if (appointment) {
-      bookingForm.elements.service.value = appointment.service;
+      showBookingTotal(appointment);
       bookingForm.elements.date.value = appointment.date;
-      bookingForm.elements.time.value = appointment.time;
     }
-    showTermRequirement();
     refreshBookingTimes();
+    if (appointment && [...timeSelect.options].some(option => option.value === appointment.time && !option.disabled)) {
+      timeSelect.value = appointment.time;
+    }
     dialog.showModal();
+    updateBookingSelection();
+    void refresh().catch(() => {});
   };
   document.getElementById('close-dialog').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', event => {
@@ -234,6 +380,14 @@
         item.status === 'Remarcado' ? 'Horário remarcado' : (item.status ?? 'Agendado');
       description.classList.toggle('rescheduling-label', item.status === 'Remarcado');
       detail.append(service, description);
+      if (Object.hasOwn(item, 'totalCents') && item.totalCents !== 0) {
+        const total = document.createElement('span');
+        total.dataset.avulsoTotal = '';
+        if (item.services?.some(service => Object.hasOwn(service, 'covered'))) total.dataset.addonTotal = '';
+        const label = item.services?.some(service => service.covered) ? 'Adicionais' : 'Avulso';
+        total.textContent = label + ' · ' + window.gurenServicePrices.format(item.totalCents);
+        detail.append(total);
+      }
       const latestChange = reschedulingFor(item).at(-1);
       if (item.status === 'Remarcado' && latestChange?.previousDate) {
         const previous = document.createElement('span');
@@ -247,16 +401,16 @@
       move.type = 'button';
       move.textContent = 'Remarcar';
       move.addEventListener('click', () => {
-        if (appointmentDate(item) - gurenClock.now() < 5 * 60 * 60 * 1000)
-          return notify('A remarcação exige pelo menos 5 horas de antecedência.');
+        if (appointmentDate(item) - gurenClock.now() < rules().rescheduleHours * 60 * 60 * 1000)
+          return notify('A remarcação exige antecedência de ' + rules().rescheduleHours + ' h.');
         openBooking(item);
       });
       const cancel = document.createElement('button');
       cancel.type = 'button';
       cancel.textContent = 'Cancelar';
       cancel.addEventListener('click', async () => {
-        if (appointmentDate(item) - gurenClock.now() < 24 * 60 * 60 * 1000)
-          return notify('O cancelamento deve ser feito até um dia antes do atendimento.');
+        if (appointmentDate(item) - gurenClock.now() < rules().cancelHours * 60 * 60 * 1000)
+          return notify('O cancelamento exige antecedência de ' + rules().cancelHours + ' h.');
         try {
           await api.request('/bookings/' + item.id + '/status', 'POST', { status: 'Cancelado' });
           await refresh();
@@ -272,16 +426,24 @@
   };
   bookingForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const service = bookingForm.elements.service.value;
+    const serviceIds = selectedServiceIds();
     const date = bookingForm.elements.date.value;
     const time = bookingForm.elements.time.value;
-    if (!service || !date || !time)
-      return (feedback.textContent = 'Preencha serviço, data e horário.');
+    if (!editingId && !serviceIds.length) {
+      feedback.textContent = 'Selecione pelo menos um serviço.';
+      serviceOptions.querySelector('input')?.focus();
+      return;
+    }
+    if (!editingId && pendingTerms(serviceIds).length) {
+      openBookingTerms();
+      return;
+    }
+    if (!date || !time) return (feedback.textContent = 'Preencha data e horário.');
     const selected = new Date(`${date}T${time}:00`);
     if (Number.isNaN(selected.getTime()) || selected <= new Date())
       return (feedback.textContent = 'Escolha um horário futuro.');
-    if (!isOpenDate(date) || !times.includes(time))
-      return (feedback.textContent = 'Escolha um horário de segunda a sábado, exceto no Natal.');
+    if (!isOpenDate(date) || !rules().times.includes(time))
+      return (feedback.textContent = 'Escolha um dia e horário dentro do expediente da barbearia.');
     if (getBlocks().some(item => item.date === date && item.time === time))
       return (feedback.textContent = 'Este horário está indisponível.');
     if (
@@ -294,14 +456,18 @@
       )
     )
       return (feedback.textContent = 'Este horário já foi adicionado nesta prévia.');
+    if (!editingId && !bookingQuote) {
+      feedback.textContent = 'Aguarde o cálculo do valor e tente novamente.';
+      updateBookingSelection();
+      return;
+    }
     const button = bookingForm.querySelector('[type="submit"]');
     button.disabled = true;
     try {
-      const serviceId = catalog.getServices().find(item => item.name === service)?.id;
       await api.request(
         editingId ? '/bookings/' + editingId : '/bookings',
         editingId ? 'PATCH' : 'POST',
-        { serviceId, date, time }
+        editingId ? { date, time } : { serviceIds, date, time, expectedTotalCents: bookingQuote.totalCents }
       );
       dialog.close();
       await refresh();
@@ -309,6 +475,7 @@
       notify(editingId ? 'Horário remarcado.' : 'Agendamento confirmado.');
     } catch (error) {
       feedback.textContent = error.message;
+      if (!editingId) updateBookingSelection();
     } finally {
       button.disabled = false;
     }
@@ -324,9 +491,9 @@
       return;
     }
     const whatsapp = form.elements.whatsapp.value.replace(/\D/g, '');
-    if (whatsapp && !/^\d{8,11}$/.test(whatsapp)) {
+    if (whatsapp && !/^\d{8,9}$/.test(whatsapp)) {
       document.getElementById('profile-feedback').textContent =
-        'Informe um WhatsApp com 8 a 11 números.';
+        'Informe um WhatsApp sem DDD, com 8 ou 9 números.';
       return;
     }
     try {
@@ -340,7 +507,18 @@
   for (const name of ['name', 'phone', 'whatsapp', 'cpf'])
     profile.elements[name].value = initial.me[name] || '';
   async function refresh() {
+    const previousTerms = api.data.terms;
     const data = await api.load();
+    if (location.hash === '#termos' && JSON.stringify(previousTerms) !== JSON.stringify(data.terms)) {
+      api.renderTerms(data, resumeBooking);
+    }
+    checkout.showPlan(data.me);
+    if (dialog.open && !editingId) {
+      const active = data.services.filter(item => item.active);
+      const signature = JSON.stringify(active.map(({ id, name }) => [id, name]));
+      if (signature !== catalogSignature) renderBookingServices();
+      updateBookingSelection();
+    }
     if (JSON.stringify(appointments) === JSON.stringify(data.bookings)) {
       refreshBookingTimes();
       return;
@@ -360,7 +538,8 @@
     url.searchParams.delete('plano');
     history.replaceState(null, '', url);
   }
-  const initialView = requestedPlan ? 'planos' : location.hash.slice(1);
+  const section = location.hash.slice(1);
+  const initialView = requestedPlan ? 'planos' : section === 'precos' ? 'agendamentos' : section;
   showView(views.some(view => view.id === `view-${initialView}`) ? initialView : 'inicio');
   render();
   if (requestedPlan) {

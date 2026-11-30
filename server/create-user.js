@@ -59,7 +59,7 @@ try {
   console.error(
     error.code === 11000
       ? 'Este usuário já existe.'
-      : 'Não foi possível criar a conta: ' + error.message
+      : 'Não foi possível criar a conta. Confira a configuração e os dados informados.'
   );
   process.exitCode = 1;
 } finally {

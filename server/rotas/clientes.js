@@ -5,7 +5,7 @@ const equipe = requireRole('barbeiro', 'administrador');
 const administrador = requireRole('administrador');
 
 // As faltas são calculadas a partir dos registros finais, sem duplicar contadores.
-export async function dadosDoCliente(db, user) {
+export async function dadosDoCliente(db, user, absenceLimit) {
   const history = await db
     .collection('agendamentos')
     .find({
@@ -20,7 +20,7 @@ export async function dadosDoCliente(db, user) {
   return {
     ...publicUser(user),
     consecutiveAbsences,
-    blocked: user.blocked || consecutiveAbsences >= 4
+    blocked: user.blocked || consecutiveAbsences >= absenceLimit
   };
 }
 
@@ -28,7 +28,7 @@ export function registrarClientes(app, db) {
   const users = db.collection('usuarios');
   const plans = db.collection('planos');
   app.patch('/api/profile', async (req, res) => {
-    await users.updateOne({ _id: req.user._id }, { $set: profile(req.body) });
+    await users.updateOne({ _id: req.user._id }, { $set: profile(req.body, { whatsappSemDdd: true }) });
     res.json(publicUser(await users.findOne({ _id: req.user._id })));
   });
 
@@ -38,7 +38,7 @@ export function registrarClientes(app, db) {
   app.patch('/api/clients/:id', administrador, async (req, res) => {
     const user = await users.findOne({ _id: req.params.id, role: 'cliente', deleted: false });
     if (!user) fail('Cliente não encontrado.', 404);
-    await users.updateOne({ _id: user._id }, { $set: profile(req.body) });
+    await users.updateOne({ _id: user._id }, { $set: profile(req.body, { whatsappSemDdd: true }) });
     res.json(publicUser(await users.findOne({ _id: user._id })));
   });
   app.patch('/api/clients/:id/access', administrador, async (req, res) => {

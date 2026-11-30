@@ -2,6 +2,7 @@
 import { randomBytes, createHash, randomUUID } from 'node:crypto';
 import { fail, text, digits, profile } from './validation.js';
 import { hashPassword, checkPassword, needsUpgrade } from './security/password.js';
+import { localDevelopment } from './security/index.js';
 export { hashPassword } from './security/password.js';
 
 const cookieName = 'guren_session';
@@ -13,7 +14,7 @@ export function publicUser(user) {
 
 export async function createAccount(db, data, role = 'cliente') {
   const cpf = digits(data.cpf);
-  const details = profile(data);
+  const details = profile(data, { whatsappSemDdd: role === 'cliente' });
   if (!/^\d{11}$/.test(cpf)) fail('Informe os 11 números do CPF.');
   const username = role === 'cliente' ? cpf : text(data.username).toLowerCase();
   if (!username) fail('Informe o usuário.');
@@ -47,7 +48,7 @@ export async function createSession(db, user, res, remember = false) {
   res.cookie(cookieName, token, {
     httpOnly: true,
     sameSite: 'strict',
-    secure: process.env.NODE_ENV === 'production',
+    secure: process.env.NODE_ENV === 'production' || Boolean(res.locals.secureRequest),
     path: '/',
     ...(remember ? { maxAge: duration } : {})
   });
@@ -66,6 +67,7 @@ export function sessionMiddleware(db) {
         .findOne({ _id: digest(token), expiresAt: { $gt: new Date() } });
       if (session)
         req.user = await db.collection('usuarios').findOne({ _id: session.userId, deleted: false });
+      if (req.user?.demo && !localDevelopment(req)) req.user = undefined;
       req.sessionId = digest(token);
     }
     next();
@@ -102,7 +104,7 @@ export function mountAuth(app, db) {
       if (matches.length > 1) fail('Use seu CPF para entrar.', 401);
       user = matches[0];
     }
-    if (!user || !(await checkPassword(password, user.passwordHash)))
+    if (!user || (user.demo && !localDevelopment(req)) || !(await checkPassword(password, user.passwordHash)))
       fail('Usuário ou senha incorretos.', 401);
     if (needsUpgrade(user.passwordHash)) {
       await db.collection('usuarios').updateOne(
@@ -119,12 +121,18 @@ export function mountAuth(app, db) {
   app.post('/api/auth/register', async (req, res) => {
     if (req.body.password !== req.body.confirm) fail('As senhas não coincidem.');
     const user = await createAccount(db, req.body);
+    if (req.sessionId) await db.collection('sessoes').deleteOne({ _id: req.sessionId });
     await createSession(db, user, res);
     res.status(201).json(publicUser(user));
   });
   app.post('/api/auth/logout', async (req, res) => {
     if (req.sessionId) await db.collection('sessoes').deleteOne({ _id: req.sessionId });
-    res.clearCookie(cookieName, { path: '/' });
+    res.clearCookie(cookieName, {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: process.env.NODE_ENV === 'production' || Boolean(res.locals.secureRequest)
+    });
     res.sendStatus(204);
   });
   app.get('/api/auth/me', requireRole(), (req, res) => res.json(publicUser(req.user)));

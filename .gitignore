@@ -5,3 +5,11 @@ node_modules/
 server/.env
 *.log
 
+# Chaves privadas e arquivos locais de implantação.
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.envrc
+.vercel/

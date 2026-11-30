@@ -1,16 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { request as httpRequest } from 'node:http';
 import { connectDatabase } from '../database.js';
 import { createApp } from '../app.js';
 import { hashPassword } from '../auth.js';
+import { serverConfig } from '../config.js';
+
+test('Configuração inválida não revela o valor informado', () => {
+  assert.throws(() => serverConfig({ PORT: '70000' }), /PORT inválida/);
+  assert.throws(() => serverConfig({ MONGODB_URI: 'segredo-ficticio' }), /^Error: MONGODB_URI inválida/);
+  assert.throws(() => serverConfig({ CLOUDFLARE_ORIGIN: 'http://example.test' }), /origem HTTPS/);
+  assert.throws(() => serverConfig({ ASAAS_API_URL: 'https://api.asaas.com/v3' }), /Sandbox/);
+  assert.throws(() => serverConfig({ ASAAS_API_KEY: '$aact_hmlg_teste' }), /em conjunto/);
+});
 
 // Cada execução cria seu próprio banco. O banco guren nunca é limpo pelo teste.
 test('API com MongoDB: contas, permissões, persistência e concorrência da agenda', async () => {
   const name = 'guren_test_' + randomUUID().replaceAll('-', '');
   const connection = await connectDatabase('mongodb://127.0.0.1:27017/' + name);
   const { db, client } = connection;
-  const server = createApp(db).listen(0, '127.0.0.1');
+  const origin = 'https://guren.example.test';
+  const server = createApp(db, undefined, { cloudflareOrigin: origin }).listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const url = 'http://127.0.0.1:' + server.address().port + '/api';
   const password = 'TesteSeguro123';
@@ -35,7 +46,7 @@ test('API com MongoDB: contas, permissões, persistência e concorrência da age
     name: 'Cliente Teste',
     cpf: '00000000000',
     phone: '31999999999',
-    whatsapp: '31999999999',
+    whatsapp: '999999999',
     password,
     confirm: password
   };
@@ -92,7 +103,7 @@ test('API com MongoDB: contas, permissões, persistência e concorrência da age
       {
         name: 'Nome Atualizado',
         phone: '31988888888',
-        whatsapp: '31988888888',
+        whatsapp: '988888888',
         role: 'administrador'
       },
       cookie
@@ -227,7 +238,72 @@ test('API com MongoDB: contas, permissões, persistência e concorrência da age
       headers: { Cookie: barberSession.cookie }
     });
     assert.equal(page.status, 403);
-    console.log(count + ' operações verificadas com banco isolado.');
+    const root = url.replace('/api', '');
+    for (const file of ['/.env', '/server/.env', '/server/config.js', '/assets/%2eenv', '/Landpage/.hallmark/before.json', '/login/login/.env']) {
+      assert.equal((await fetch(root + file)).status, 404, file);
+    }
+    const login = await fetch(root + '/login/login/login.html');
+    assert.ok(login.headers.has('content-security-policy'));
+    assert.ok(!login.headers.has('x-powered-by'));
+    assert.doesNotMatch(await login.text(), /(?:Barbeiro|Admin)@123/);
+    const scoped = await fetch(url + '/panel', { headers: { Cookie: cookie } });
+    assert.equal(scoped.headers.get('cache-control'), 'no-store');
+    assert.doesNotMatch(await scoped.text(), /passwordHash/);
+
+    const baseHeaders = { 'Content-Type': 'application/json', 'X-Requested-With': 'guren' };
+    const badJson = await fetch(url + '/auth/login', {
+      method: 'POST', headers: baseHeaders, body: '{"segredo-ficticio":'
+    });
+    assert.equal(badJson.status, 400);
+    assert.doesNotMatch(await badJson.text(), /segredo-ficticio/);
+    for (const body of ['{"username":{"$ne":null}}', '{"data":[{"__proto__":{}}]}']) {
+      const rejected = await fetch(url + '/auth/login', { method: 'POST', headers: baseHeaders, body });
+      assert.equal(rejected.status, 400);
+    }
+
+    const proxyHeaders = {
+      ...baseHeaders, Host: new URL(origin).host, Origin: origin,
+      'CF-Connecting-IP': '192.0.2.10', 'X-Forwarded-Proto': 'https'
+    };
+    // O cliente HTTP de baixo nível mantém o Host público ao conectar ao loopback.
+    const tunnelRequest = (path, headers, data) => new Promise((resolve, reject) => {
+      const req = httpRequest(url + path, { method: data ? 'POST' : 'GET', headers }, res => {
+        const chunks = [];
+        res.on('data', chunk => chunks.push(chunk));
+        res.on('end', () => resolve({
+          status: res.statusCode, headers: new Headers(res.headers),
+          body: Buffer.concat(chunks).toString()
+        }));
+        res.on('error', reject);
+      });
+      req.on('error', reject);
+      req.end(data ? JSON.stringify(data) : undefined);
+    });
+    const viaTunnel = (headers, data) => tunnelRequest('/auth/login', headers, data);
+    const adminLogin = { username: admin.username, password };
+    const proxied = await viaTunnel(proxyHeaders, adminLogin);
+    assert.equal(proxied.status, 200, proxied.body);
+    assert.match(proxied.headers.get('set-cookie'), /; Secure/);
+    assert.match(proxied.headers.get('set-cookie'), /; HttpOnly/);
+    assert.match(proxied.headers.get('set-cookie'), /; SameSite=Strict/);
+    assert.ok(proxied.headers.has('strict-transport-security'));
+    assert.equal((await viaTunnel({ ...proxyHeaders, Origin: 'https://outro.example.test' }, adminLogin)).status, 403);
+    assert.equal((await viaTunnel({ ...proxyHeaders, 'X-Forwarded-Proto': 'http' }, adminLogin)).status, 403);
+
+    const demo = { ...barber, _id: randomUUID(), username: 'demo.teste', demo: true };
+    await db.collection('usuarios').insertOne(demo);
+    const localDemo = await request('/auth/login', 'POST', { username: demo.username, password });
+    assert.equal((await viaTunnel(proxyHeaders, { username: demo.username, password })).status, 401);
+    assert.equal((await tunnelRequest('/auth/me', {
+      ...proxyHeaders, Cookie: localDemo.cookie
+    })).status, 401);
+
+    for (let attempt = 0; attempt < 15; attempt++) {
+      assert.equal((await viaTunnel({ ...proxyHeaders, 'CF-Connecting-IP': '192.0.2.11' }, {})).status, 401);
+    }
+    assert.equal((await viaTunnel({ ...proxyHeaders, 'CF-Connecting-IP': '192.0.2.11' }, {})).status, 429);
+    assert.equal((await viaTunnel({ ...proxyHeaders, 'CF-Connecting-IP': '192.0.2.12' }, {})).status, 401);
+    console.log(count + ' operações da API e verificações extras de segurança concluídas.');
   } finally {
     server.closeAllConnections();
     await new Promise(resolve => server.close(resolve));

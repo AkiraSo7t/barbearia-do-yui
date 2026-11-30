@@ -33,8 +33,10 @@ window.setupGurenCheckout = function (api, initial, showPayments) {
       new Date()
     );
     const active = user.plan && (!user.planEndsOn || user.planEndsOn >= today);
+    document.body.toggleAttribute('data-has-active-plan', Boolean(active));
     for (const node of document.querySelectorAll('[data-active-plan]')) {
-      node.textContent = active ? user.plan : 'Sem plano ativo';
+      const label = node.dataset.activePlan === 'booking' ? 'Plano ativo · ' : '';
+      node.textContent = active ? label + user.plan : 'Sem plano ativo';
     }
   }
   showPlan(initial.me);
@@ -219,5 +221,5 @@ window.setupGurenCheckout = function (api, initial, showPayments) {
     checkout = null;
     clearTimeout(timer);
   });
-  return { open, refreshHistory };
+  return { open, refreshHistory, showPlan };
 };

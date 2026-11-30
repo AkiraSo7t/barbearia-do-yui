@@ -6,6 +6,9 @@
   const remember = document.getElementById('remember');
   const status = document.querySelector('.form-status');
   const storageKey = 'login-remembered-username';
+  if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+    document.querySelector('.demo-credentials').hidden = false;
+  }
   const announce = message => {
     status.textContent = message;
     status.hidden = false;

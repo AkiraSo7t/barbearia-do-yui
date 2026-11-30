@@ -2,14 +2,13 @@
 (async () => {
   const api = window.gurenApi;
   const initial = await api.load();
-  api.renderTerms(initial);
   const catalog = window.gurenPreviewCatalog;
   const state = {
     booking: [],
     attendance: [],
     service: catalog.getServices()
   };
-  const { times, getBlocks } = window.gurenAgenda;
+  const { rules, getBlocks } = window.gurenAgenda;
   const $ = selector => document.querySelector(selector);
   const dialog = $('#editor');
   const form = $('#editor-form');
@@ -29,7 +28,9 @@
   } = window.gurenStaff;
 
   function go(view) {
-    if (window.gurenStaff.go(view) && view === 'agenda') render();
+    if (!window.gurenStaff.go(view)) return;
+    window.gurenOperationEditor.show(view, api.data);
+    if (view === 'agenda') render();
   }
 
   // Clientes: prepara a confirmação antes de aplicar a ação selecionada.
@@ -62,7 +63,7 @@
     }
     for (const client of clients) {
       const row = $('#client-row').content.cloneNode(true);
-      const blocked = client.blocked || client.consecutiveAbsences >= 4;
+      const blocked = client.blocked;
       row.querySelector('[data-client-name]').textContent = client.name;
       row.querySelector('[data-client-user]').textContent = client.username;
       row.querySelector('[data-client-plan]').textContent = client.pendingPlan
@@ -225,9 +226,14 @@
     }
     if (type === 'booking' || type === 'block') {
       adicionarCampo(fields, 'Data', 'date', 'date', item.date || today());
-      selectField('Horário', 'time', times, item.time);
+      selectField('Horário', 'time', rules().times, item.time);
     } else {
       adicionarCampo(fields, 'Nome do serviço', 'name', 'text', item.name);
+      const currentPrice = Number.isSafeInteger(item.cents)
+        ? (item.cents / 100).toFixed(2).replace('.', ',')
+        : '';
+      const price = adicionarCampo(fields, 'Preço avulso (R$)', 'price', 'text', currentPrice);
+      price.inputMode = 'decimal';
     }
     dialog.showModal();
     fields.querySelector('input,select')?.focus();
@@ -273,10 +279,15 @@
       } else if (editing.type === 'block') {
         await api.request('/blocks', 'POST', data);
       } else {
+        const value = data.price.trim();
+        if (!/^\d{1,9}(?:[,.]\d{1,2})?$/.test(value) || Number(value.replace(',', '.')) <= 0) {
+          return error('Informe um preço avulso, como 35,00.');
+        }
+        const cents = Math.round(Number(value.replace(',', '.')) * 100);
         await api.request(
           editing.id ? '/services/' + editing.id : '/services',
           editing.id ? 'PATCH' : 'POST',
-          data
+          { name: data.name, cents }
         );
       }
       dialog.close();
@@ -314,7 +325,7 @@
         }
       ]);
     }
-    if (startsAt(item) + 600_000 <= Date.now()) {
+    if (startsAt(item) + rules().lateMinutes * 60_000 <= Date.now()) {
       actions.push(['Registrar falta', () => updateBooking(item, 'Faltou')]);
     }
     return actions;
@@ -429,7 +440,10 @@
       'Nenhum serviço cadastrado',
       'Adicione um serviço ao catálogo.',
       'sparkles',
-      x => [x.name, x.active ? 'Ativo' : 'Inativo']
+      x => [
+        window.gurenServicePrices.displayName(x),
+        window.gurenServicePrices.format(x.cents) + ' · ' + (x.active ? 'Ativo' : 'Inativo')
+      ]
     );
     renderReport();
   }

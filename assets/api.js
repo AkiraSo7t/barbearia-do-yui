@@ -36,6 +36,7 @@
   }
   async function load() {
     data = await request('/panel');
+    window.gurenAgenda?.renderRules(data.operation);
     return data;
   }
   function showError(error) {
@@ -48,13 +49,14 @@
     }
     message.textContent = error.message;
   }
-  function renderTerms(data) {
+  function renderTerms(data, onAccepted) {
     const view = document.getElementById('view-termos');
-    if (!view || !data.terms.length) return;
+    if (!view) return;
+    view.querySelector('[data-api-terms]')?.remove();
+    if (!data.terms.length) return;
     const holder = document.createElement('div');
     holder.className = 'dash-card section-card';
     holder.dataset.apiTerms = '';
-    view.querySelector('[data-api-terms]')?.remove();
     for (const term of data.terms) {
       const title = document.createElement('h2');
       title.textContent = term.title + ' · versão ' + term.version;
@@ -77,7 +79,9 @@
               version: term.version,
               accepted: true
             });
-            renderTerms(await load());
+            const updated = await load();
+            renderTerms(updated, onAccepted);
+            onAccepted?.(updated);
           } catch (error) {
             showError(error);
           }

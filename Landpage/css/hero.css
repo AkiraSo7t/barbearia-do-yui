@@ -57,7 +57,7 @@
 }
 .hero-flip-word {
   display: block;
-  background: linear-gradient(
+  --hero-prata: linear-gradient(
     170deg,
     rgb(249 250 251 / 55%) 8%,
     rgb(157 163 170 / 55%) 27%,
@@ -66,6 +66,7 @@
     rgb(229 232 235 / 55%) 76%,
     rgb(174 180 186 / 55%) 100%
   );
+  background: var(--hero-prata);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -75,12 +76,23 @@
 
 @media (max-width: 600px) {
   .hero-title {
-    font-size: clamp(1.6rem, 8.2vw, 3.4rem);
+    font-size: clamp(2rem, 11.5vw, 4rem);
+    padding: 1rem 0.75rem;
     perspective: 500px;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .hero-flip-word {
+    --faixa-reflexo: clamp(220px, 34vw, 520px);
+    background-image:
+      linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 80%) 50%, transparent 62%),
+      var(--hero-prata);
+    background-size: var(--faixa-reflexo) 100%, 100% 100%;
+    background-repeat: repeat-x, no-repeat;
+    animation: reflexo-prata-continuo 1.7s linear infinite;
+  }
+
   .hero-wallpaper {
     animation: hero-image-enter 1800ms ease-out both;
   }

@@ -1,0 +1,91 @@
+.guren-intro[hidden] { display: none; }
+html.is-intro-open, .is-intro-open body { overflow: hidden; }
+
+.guren-intro {
+  --intro-prata: linear-gradient(170deg, #f9fafb 8%, #9da3aa 27%, #fff 43%, #727980 57%, #e5e8eb 76%, #aeb4ba 100%);
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  background: var(--cor-fundo-escuro);
+  color: var(--cor-fundo-creme);
+  transition: clip-path 520ms cubic-bezier(.7, 0, .25, 1);
+  clip-path: inset(0);
+}
+
+.guren-intro.is-leaving { clip-path: inset(0 0 100%); }
+
+.intro-meter {
+  position: absolute;
+  inset: max(1.25rem, env(safe-area-inset-top)) clamp(1rem, 4vw, 3.5rem) auto;
+}
+
+.intro-track {
+  position: relative;
+  width: 100%;
+  height: 32px;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--cor-borda-servicos);
+}
+
+.intro-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  background: var(--intro-prata);
+  clip-path: inset(0 calc(100% - var(--intro-fill, 0%)) 0 0);
+}
+
+.intro-brand {
+  display: grid;
+  justify-items: center;
+  gap: clamp(.65rem, 2vw, 1.25rem);
+}
+
+.intro-wordmark {
+  font: 400 clamp(5rem, 24vw, 19rem)/.8 var(--fonte-titulo);
+  letter-spacing: .02em;
+  color: #e5e8eb;
+}
+
+.intro-percent {
+  font: 700 clamp(1.75rem, 4vw, 3rem)/1 var(--fonte-titulo);
+  font-variant-numeric: tabular-nums;
+  color: #e5e8eb;
+}
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .intro-wordmark,
+  .intro-percent {
+    background: var(--intro-prata);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro-track::after,
+  .intro-wordmark,
+  .intro-percent {
+    --faixa-reflexo: clamp(220px, 34vw, 520px);
+    background-image:
+      linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 94%) 50%, transparent 62%),
+      var(--intro-prata);
+    background-size: var(--faixa-reflexo) 100%, 100% 100%;
+    background-repeat: repeat-x, no-repeat;
+    animation: reflexo-prata-continuo 1.5s linear infinite;
+  }
+}
+
+@keyframes reflexo-prata-continuo {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: var(--faixa-reflexo) 0, 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guren-intro { transition: none; }
+}

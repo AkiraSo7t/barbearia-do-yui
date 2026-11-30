@@ -24,6 +24,10 @@ export async function connectDatabase(
         { unique: true, partialFilterExpression: { reserved: true } }
       );
     await db.collection('agendamentos').createIndex({ clientId: 1, date: 1 });
+    await db.collection('agendamentos').createIndex(
+      { clientId: 1, planWeek: 1 },
+      { unique: true, partialFilterExpression: { planWeek: { $type: 'string' } } }
+    );
     await db
       .collection('servicos')
       .createIndex({ name: 1 }, { unique: true, collation: { locale: 'pt', strength: 2 } });
@@ -40,7 +44,10 @@ export async function connectDatabase(
     await db.collection('pagamentos').createIndex({ asaasId: 1 }, { unique: true, sparse: true });
     await db.collection('pagamentos').createIndex({ clientId: 1, createdAt: -1 });
     await seedCatalog(db);
-    await seedDemoStaff(db);
+    if (process.env.NODE_ENV !== 'production') {
+      await seedDemoTerm(db);
+      await seedDemoStaff(db);
+    }
     return { client, db };
   } catch (error) {
     await client.close();
@@ -53,18 +60,19 @@ async function seedDemoStaff(db) {
   const accounts = [
     {
       username: 'barbeiro.guren',
-      password: 'Barbeiro@123',
+      password: process.env.DEMO_BARBER_PASSWORD,
       role: 'barbeiro',
       name: 'Barbeiro GUREN'
     },
     {
       username: 'admin.guren',
-      password: 'Admin@123',
+      password: process.env.DEMO_ADMIN_PASSWORD,
       role: 'administrador',
       name: 'Administrador GUREN'
     }
   ];
   for (const account of accounts) {
+    if (!account.password) continue;
     if (await db.collection('usuarios').findOne({ username: account.username })) continue;
     await db.collection('usuarios').updateOne(
       { username: account.username },
@@ -88,15 +96,25 @@ async function seedDemoStaff(db) {
 
 async function seedCatalog(db) {
   const names = ['Cabelo', 'Barba', 'Sobrancelha', 'Pigmentação'];
+  const prices = [3500, 1500, 1500, 10000];
   for (const [index, name] of names.entries()) {
     await db
       .collection('servicos')
       .updateOne(
         { _id: String(index) },
-        { $setOnInsert: { name, active: true, requiresTerm: index === 3 } },
+        { $setOnInsert: { name, active: true, requiresTerm: index === 3, cents: prices[index] } },
         { upsert: true }
       );
   }
+  // Preenche preços em bancos antigos e preserva os valores editados no painel.
+  await Promise.all(
+    prices.map((cents, index) =>
+      db.collection('servicos').updateOne(
+        { _id: String(index), cents: { $exists: false } },
+        { $set: { cents } }
+      )
+    )
+  );
   const plans = [
     {
       _id: 'basico',
@@ -128,6 +146,25 @@ async function seedCatalog(db) {
       .collection('planos')
       .updateOne({ _id: plan._id }, { $setOnInsert: { ...plan, active: true } }, { upsert: true });
   }
+}
+
+async function seedDemoTerm(db) {
+  const terms = db.collection('termos');
+  if (await terms.findOne({ serviceId: '3', active: true })) return;
+  await terms.updateOne(
+    { _id: 'pigmentacao-demo-v1' },
+    {
+      $setOnInsert: {
+        serviceId: '3',
+        title: 'Termo de demonstração para pigmentação',
+        content: 'Confirmo que li este termo e concordo com o registro do aceite para este teste de agendamento.',
+        version: 1,
+        active: true,
+        createdAt: new Date()
+      }
+    },
+    { upsert: true }
+  );
 }
 
 // O navegador usa id. Mantemos também o _id original do MongoDB na resposta.

@@ -1,6 +1,7 @@
 import { requireRole } from './auth.js';
 import { comId } from './database.js';
-import { times } from './validation.js';
+import { operationRules } from './operation.js';
+import { registrarConfiguracoes } from './rotas/configuracoes.js';
 import { registrarAgenda } from './rotas/agenda.js';
 import { registrarClientes } from './rotas/clientes.js';
 import { registrarEdicaoDoCatalogo } from './rotas/catalogo.js';
@@ -11,11 +12,12 @@ export function mountRoutes(app, db) {
   const plans = db.collection('planos');
 
   app.get('/api/catalog', async (req, res) => {
-    const [serviceList, planList] = await Promise.all([
+    const [serviceList, planList, rules] = await Promise.all([
       services.find().toArray(),
-      plans.find({ active: true }).toArray()
+      plans.find({ active: true }).toArray(),
+      operationRules(db)
     ]);
-    res.json({ services: serviceList.map(comId), plans: planList.map(comId), times });
+    res.json({ services: serviceList.map(comId), plans: planList.map(comId), times: rules.times, operation: rules });
   });
 
   // O catálogo aparece na página inicial. A partir daqui, cada rota exige uma sessão.
@@ -24,4 +26,5 @@ export function mountRoutes(app, db) {
   registrarPainel(app, db);
   registrarClientes(app, db);
   registrarEdicaoDoCatalogo(app, db);
+  registrarConfiguracoes(app, db);
 }
